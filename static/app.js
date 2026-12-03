@@ -167,6 +167,7 @@ async function startCamera() {
     return;
   }
 
+  window.preparePostureReminderAudio();
   startButton.disabled = true;
   cameraIndicator.dataset.state = "pending";
 
