@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7f3">
+    <title>Posturize — posture check</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body>
+    <main class="page">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Posturize home">
+          <span class="brand-mark" aria-hidden="true">p</span>
+          <span>posturize</span>
+        </a>
+        <span class="topbar-note">A little check-in for your posture</span>
+      </header>
+
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">YOUR DESK-SIDE COMPANION</p>
+        <h1 id="page-title">Make room for a<br><span>more comfortable day.</span></h1>
+        <p class="intro-copy">A gentle posture check starts with your camera. You’re in control of when it’s on.</p>
+      </section>
+
+      <section class="tracker" aria-label="Camera preview and tracking controls">
+        <div class="preview-panel">
+          <div class="preview-heading">
+            <span class="preview-label">CAMERA PREVIEW</span>
+            <span id="camera-indicator" class="camera-indicator" aria-hidden="true"></span>
+          </div>
+          <div class="video-frame">
+            <video id="camera-preview" autoplay muted playsinline aria-label="Live camera feed"></video>
+            <div id="preview-placeholder" class="preview-placeholder">
+              <span class="camera-icon" aria-hidden="true">
+                <svg viewBox="0 0 48 48" focusable="false">
+                  <rect x="5" y="12" width="27" height="24" rx="5"></rect>
+                  <path d="m32 20 11-6v20l-11-6"></path>
+                </svg>
+              </span>
+              <span>Your feed will appear here</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls-panel">
+          <p class="eyebrow">READY WHEN YOU ARE</p>
+          <h2>Start with a quick check-in.</h2>
+          <p class="controls-copy">Allow the browser camera access to see your posture.</p>
+
+          <div class="button-row">
+            <button id="start-button" class="button button-primary" type="button">Start camera</button>
+            <button id="stop-button" class="button button-secondary" type="button" disabled>Stop</button>
+          </div>
+
+          <button id="recalibrate-button" class="recalibrate-button" type="button" disabled>Recalibrate</button>
+          <p class="recalibrate-note">Recalibration will be available when posture tracking is connected.</p>
+        </div>
+      </section>
+
+      <footer class="page-footer">
+      </footer>
+    </main>
+  </body>
+</html>
