@@ -120,8 +120,14 @@ function connectFrameSocket() {
     }
   });
 
-  socket.addEventListener("message", () => {
+  socket.addEventListener("message", (event) => {
     if (frameSocket !== socket || !cameraStream) {
+      return;
+    }
+    if (event.data !== "received") {
+      stopCamera();
+      cameraIndicator.dataset.state = "error";
+      window.alert("Could not read the frame acknowledgement from Python.");
       return;
     }
     framePending = false;
