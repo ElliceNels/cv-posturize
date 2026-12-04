@@ -223,3 +223,9 @@ __marimo__/
 .streamlit/secrets.toml
 
 *.exe
+
+# Downloaded on first run (MediaPipe Tasks API)
+posture_detector/*.task
+
+# Runtime posture dumps (see data/README.md)
+data/*.json

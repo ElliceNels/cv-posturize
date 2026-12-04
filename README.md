@@ -1,8 +1,7 @@
 # cv-posturize
 
-A small Flask web app for the Posturize posture-check project. The current version
-provides a browser camera preview; posture detection and recalibration will be
-added separately.
+A small Flask web app for the Posturize posture-check project: live camera
+tracking (ear, shoulder, hip) and a personal posture baseline.
 
 ## Run locally
 
@@ -20,11 +19,13 @@ Open <http://localhost:5000> in a browser and choose **Start camera**.
 The browser will ask for camera permission. Camera access uses the browser's
 `getUserMedia` API and works on `localhost` for development.
 
+On first run, MediaPipe downloads `pose_landmarker_lite.task` into `posture_detector/`.
+
 ## View on a phone with Cloudflare Quick Tunnel
 
 Cloudflare Quick Tunnels provide a temporary HTTPS URL without requiring an
 account or domain. Install `cloudflared` using the
-[official Windows download](https://developers.cloudflare.com/tunnel/downloads/),
+[official Windows download](https://developers.cloudflare.com/cloudflare/tunnel/downloads/),
 then open two PowerShell windows. The 64-bit MSI installer adds the command to
 PATH; if you use the standalone executable, run it by its full path as shown
 below.
@@ -66,11 +67,14 @@ When you start the camera:
    another frame, preventing a backlog.
 3. Flask passes the bytes to
    [`posture_detector/posture_overlay.py`](./posture_detector/posture_overlay.py).
-   OpenCV decodes them into an image array, and the module prints the frame's
-   dimensions and data type in the laptop's terminal.
-4. Flask acknowledges the frame. The image data is then discarded; it is not
-   saved to disk or kept between frames. Each frame must be no larger than 1 MB.
+   MediaPipe tracks the ear, shoulder, and hip (side view), draws an overlay, and
+   returns JSON with tracking readings plus a JPEG for the preview.
+4. **Establish baseline** averages those readings for 15 seconds and stores them
+   in the browser's `localStorage` under `posturize.postureBaseline.v1`.
 
-Press **Stop** to close the camera and WebSocket. This currently verifies that
-frames reach OpenCV; posture detection and drawing an overlay are not implemented
-yet.
+JSON copies are also written under [`data/`](./data/) while the server is running:
+`latest_tracking.json` (live metrics) and `posture_baseline.json` (after baseline). See
+[`data/README.md`](./data/README.md).
+
+Press **Stop** to close the camera and WebSocket. Frame data is not saved on the
+server. Each frame must be no larger than 1 MB.
