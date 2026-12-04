@@ -1,6 +1,15 @@
+const BASELINE_DURATION_MS = 15000;
+const BASELINE_STORAGE_KEY = "posturize.postureBaseline.v1";
+
 const preview = document.querySelector("#camera-preview");
+const trackingOverlay = document.querySelector("#tracking-overlay");
 const placeholder = document.querySelector("#preview-placeholder");
 const cameraIndicator = document.querySelector("#camera-indicator");
+const recalibrateButton = document.querySelector("#recalibrate-button");
+const baselinePanel = document.querySelector("#baseline-panel");
+const baselineProgressBar = document.querySelector("#baseline-progress-bar");
+const baselineCountdown = document.querySelector("#baseline-countdown");
+const baselineNote = document.querySelector("#baseline-note");
 const startButton = document.querySelector("#start-button");
 const stopButton = document.querySelector("#stop-button");
 const frameCanvas = document.createElement("canvas");
@@ -10,14 +19,133 @@ let cameraStream = null;
 let frameTimer = null;
 let frameSocket = null;
 let framePending = false;
+let postureBaseline = null;
+let baselineCapture = null;
 
 function setCameraActive(active) {
   startButton.disabled = active;
   stopButton.disabled = !active;
   placeholder.hidden = active;
+  recalibrateButton.disabled = !active || Boolean(baselineCapture);
+  updateBaselineNote();
+}
+
+function updateBaselineNote() {
+  if (baselineCapture) {
+    return;
+  }
+  baselineNote.textContent = postureBaseline
+    ? "Personal baseline saved. Select Establish baseline to recalibrate."
+    : "After the camera is on, establish your reference posture (15 seconds, sitting upright).";
+}
+
+function loadStoredBaseline() {
+  try {
+    const raw = window.localStorage.getItem(BASELINE_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveBaseline(baseline) {
+  window.localStorage.setItem(BASELINE_STORAGE_KEY, JSON.stringify(baseline));
+  fetch("/api/baseline", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(baseline),
+  }).catch(() => {
+    window.alert("Baseline saved in the browser but could not write posture_baseline.json on the server.");
+  });
+}
+
+function showOverlay(base64Jpeg) {
+  trackingOverlay.src = `data:image/jpeg;base64,${base64Jpeg}`;
+  trackingOverlay.hidden = false;
+}
+
+function finishBaselineCapture() {
+  if (!baselineCapture) {
+    return;
+  }
+  const { samples, timerId, startedAt } = baselineCapture;
+  window.clearInterval(timerId);
+  baselineCapture = null;
+  baselinePanel.hidden = true;
+  baselineProgressBar.style.width = "0%";
+  baselineCountdown.textContent = "";
+  updateBaselineNote();
+  setCameraActive(Boolean(cameraStream));
+
+  if (!samples.length) {
+    window.alert("Could not save a baseline. Stay in side view so ear, shoulder, and hip are visible.");
+    return;
+  }
+
+  const average = (values) => values.reduce((a, b) => a + b, 0) / values.length;
+  const averagePoint = (key) => ({
+    x: average(samples.map((s) => s.points[key].x)),
+    y: average(samples.map((s) => s.points[key].y)),
+  });
+
+  postureBaseline = {
+    capturedAt: new Date().toISOString(),
+    sampleCount: samples.length,
+    durationMs: Date.now() - startedAt,
+    head_forward_offset: average(samples.map((s) => s.head_forward_offset)),
+    points: {
+      ear: averagePoint("ear"),
+      shoulder: averagePoint("shoulder"),
+      hip: averagePoint("hip"),
+    },
+  };
+  saveBaseline(postureBaseline);
+  updateBaselineNote();
+}
+
+function startBaselineCapture() {
+  if (!cameraStream || baselineCapture) {
+    return;
+  }
+
+  const startedAt = Date.now();
+  baselineCapture = { startedAt, samples: [], timerId: null };
+  baselinePanel.hidden = false;
+  recalibrateButton.disabled = true;
+
+  baselineCapture.timerId = window.setInterval(() => {
+    const elapsed = Date.now() - startedAt;
+    const progress = Math.min(1, elapsed / BASELINE_DURATION_MS);
+    const secondsLeft = Math.max(0, Math.ceil((BASELINE_DURATION_MS - elapsed) / 1000));
+
+    baselineProgressBar.style.width = `${Math.round(progress * 100)}%`;
+    baselineCountdown.textContent = secondsLeft > 0 ? `${secondsLeft}s remaining` : "Saving…";
+
+    if (elapsed >= BASELINE_DURATION_MS) {
+      finishBaselineCapture();
+    }
+  }, 200);
+}
+
+function handleFrameResult(frameResult) {
+  if (frameResult.frame_jpeg_base64) {
+    showOverlay(frameResult.frame_jpeg_base64);
+  }
+  if (baselineCapture && frameResult.tracking) {
+    baselineCapture.samples.push({
+      points: frameResult.points,
+      head_forward_offset: frameResult.head_forward_offset,
+    });
+  }
 }
 
 function stopCamera() {
+  if (baselineCapture) {
+    window.clearInterval(baselineCapture.timerId);
+    baselineCapture = null;
+    baselinePanel.hidden = true;
+  }
+
   if (frameTimer !== null) {
     window.clearTimeout(frameTimer);
     frameTimer = null;
@@ -36,6 +164,8 @@ function stopCamera() {
   }
 
   preview.srcObject = null;
+  trackingOverlay.hidden = true;
+  trackingOverlay.removeAttribute("src");
   setCameraActive(false);
   cameraIndicator.dataset.state = "idle";
 }
@@ -51,7 +181,6 @@ function captureFrame() {
     return Promise.reject(new Error("Canvas capture is unavailable."));
   }
 
-  // Limit transfer and processing cost while preserving the camera aspect ratio.
   const width = Math.min(sourceWidth, 640);
   const height = Math.round(sourceHeight * width / sourceWidth);
   frameCanvas.width = width;
@@ -71,7 +200,6 @@ function captureFrame() {
 
 async function sendFrame() {
   const socket = frameSocket;
-  // Wait for each server acknowledgement so slow processing cannot queue stale frames.
   if (
     !cameraStream ||
     !socket ||
@@ -102,12 +230,10 @@ async function sendFrame() {
     cameraIndicator.dataset.state = "error";
     const message = error instanceof Error ? error.message : "Unknown error";
     window.alert(`Could not send camera frames to the server: ${message}`);
-    return;
   }
 }
 
 function connectFrameSocket() {
-  // Match the page security level to avoid mixed-content WebSocket connections.
   const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
   const socket = new WebSocket(`${protocol}//${window.location.host}/ws/frames`);
   frameSocket = socket;
@@ -124,12 +250,18 @@ function connectFrameSocket() {
     if (frameSocket !== socket || !cameraStream) {
       return;
     }
-    if (event.data !== "received") {
+
+    let frameResult;
+    try {
+      frameResult = JSON.parse(event.data);
+    } catch {
       stopCamera();
       cameraIndicator.dataset.state = "error";
-      window.alert("Could not read the frame acknowledgement from Python.");
+      window.alert("Could not read posture data from the server.");
       return;
     }
+
+    handleFrameResult(frameResult);
     framePending = false;
     frameTimer = window.setTimeout(sendFrame, 100);
   });
@@ -195,5 +327,10 @@ async function startCamera() {
   }
 }
 
+postureBaseline = loadStoredBaseline();
+updateBaselineNote();
+
+recalibrateButton.textContent = "Establish baseline";
+recalibrateButton.addEventListener("click", startBaselineCapture);
 startButton.addEventListener("click", startCamera);
 stopButton.addEventListener("click", stopCamera);

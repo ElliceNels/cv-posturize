@@ -33,6 +33,7 @@
           </div>
           <div class="video-frame">
             <video id="camera-preview" autoplay muted playsinline aria-label="Live camera feed"></video>
+            <img id="tracking-overlay" class="tracking-overlay" alt="" hidden>
             <div id="preview-placeholder" class="preview-placeholder">
               <span class="camera-icon" aria-hidden="true">
                 <svg viewBox="0 0 48 48" focusable="false">
@@ -55,8 +56,17 @@
             <button id="stop-button" class="button button-secondary" type="button" disabled>Stop</button>
           </div>
 
-          <button id="recalibrate-button" class="recalibrate-button" type="button" disabled>Recalibrate</button>
-          <p class="recalibrate-note">Recalibration will be available when posture tracking is connected.</p>
+          <button id="recalibrate-button" class="recalibrate-button" type="button" disabled>Establish baseline</button>
+
+          <div id="baseline-panel" class="baseline-panel" hidden>
+            <p class="baseline-instruction">Sit comfortably upright. Averaging your posture for 15 seconds.</p>
+            <div class="baseline-progress">
+              <span id="baseline-progress-bar" class="baseline-progress-bar"></span>
+            </div>
+            <p id="baseline-countdown" class="baseline-countdown"></p>
+          </div>
+
+          <p id="baseline-note" class="recalibrate-note">After the camera is on, establish your reference posture (15 seconds, sitting upright).</p>
         </div>
       </section>
 
