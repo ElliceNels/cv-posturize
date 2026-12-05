@@ -9,8 +9,9 @@ import mediapipe as mp
 import numpy as np
 from mediapipe.tasks.python import vision
 from numpy.typing import NDArray
+from platformdirs import user_cache_path
 
-_MODEL_DIR = Path(__file__).resolve().parent
+_MODEL_DIR = user_cache_path("posturize", appauthor=False)
 _MODEL_FILE = _MODEL_DIR / "pose_landmarker_lite.task"
 _MODEL_URL = (
     "https://storage.googleapis.com/mediapipe-models/pose_landmarker/"

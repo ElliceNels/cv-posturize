@@ -10,12 +10,9 @@ dependencies = [
     "mediapipe>=0.10.31",
     "numpy>=1.24,<3",
     "opencv-python-headless>=4.10,<5",
+    "platformdirs>=4,<5",
 ]
 
 [build-system]
 requires = ["uv_build>=0.13,<0.14"]
 build-backend = "uv_build"
-
-[tool.uv.build-backend]
-source-exclude = ["*.task"]
-wheel-exclude = ["*.task"]
