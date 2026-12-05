@@ -15,7 +15,7 @@ or plain pip (Python 3.12+):
 
 ```sh
 python -m venv .venv
-source .venv/bin/activate  # Windows: .\.venv\Scripts\Activate.ps1
+source .venv/bin/activate  # Windows (Powershell): .\.venv\Scripts\Activate.ps1
 python -m pip install -e .
 python -m posturize.app
 ```
@@ -24,39 +24,40 @@ Open <http://localhost:5000> in a browser and choose **Start camera**.
 The browser will ask for camera permission. Camera access uses the browser's
 `getUserMedia` API and works on `localhost` for development.
 
-On first run, MediaPipe downloads `pose_landmarker_lite.task` into `src/posturize/posture_detector/`.
+On first run, MediaPipe downloads `pose_landmarker_lite.task` into the user cache dir (`~/.cache/posturize/` on Linux,
+`%LOCALAPPDATA%\posturize\Cache\` on Windows).
 
 ## View on a phone with Cloudflare Quick Tunnel
 
 Cloudflare Quick Tunnels provide a temporary HTTPS URL without requiring an
-account or domain. Install `cloudflared` using the
-[official Windows download](https://developers.cloudflare.com/cloudflare/tunnel/downloads/),
-then open two PowerShell windows. The 64-bit MSI installer adds the command to
-PATH; if you use the standalone executable, run it by its full path as shown
-below.
+account or domain. Install `cloudflared` for your OS using the
+[official downloads](https://developers.cloudflare.com/cloudflare/tunnel/downloads/),
+then open two terminals. Package-manager installs (and the Windows MSI) add the
+command to PATH; if you use the standalone binary, run it by its full path as
+shown below.
 
-In the first window, start Flask from the repository root:
+In the first terminal, start the app from the repository root (see
+[Run locally](#run-locally)):
 
-```powershell
-.\.venv\Scripts\python.exe -m posturize.app
+```sh
+python -m posturize.app
 ```
 
-In the second window, start the tunnel:
+In the second terminal, start the tunnel:
 
-```powershell
+```sh
 cloudflared tunnel --url http://localhost:5000
 ```
 
-For a standalone executable saved in Downloads, use its path instead:
+For a standalone binary, use its path instead:
 
-```powershell
-&
-"path/to/cloudflare/exe/file.exe" tunnel --url http://localhost:5000
+```sh
+path/to/cloudflared tunnel --url http://localhost:5000
 ```
 
 Open the `https://…trycloudflare.com` URL printed by `cloudflared` on your
 phone, then allow camera access. The phone does not need to be on the same
-Wi-Fi. Keep both windows open while testing; the URL changes each time the
+Wi-Fi. Keep both terminals open while testing; the URL changes each time the
 tunnel restarts. Stop the tunnel with **Ctrl+C** when finished.
 
 The Quick Tunnel URL is public to anyone who has it, so do not share it.
