@@ -1,6 +1,9 @@
 import { BASELINE_DURATION_MS, THRESHOLD_DURATION_MS } from "./posture.js";
 
-/** @param {string} id */
+/**
+ * @param {string} id
+ * @returns {any}
+ */
 const byId = (id) => document.getElementById(id);
 
 export const video = byId("camera-preview");
@@ -33,7 +36,6 @@ export function render({ camera, recording, baseline, threshold }) {
   thresholdButton.disabled = !on || recording || !baseline;
 
   recordingPanel.hidden = !recording;
-  if (!recording) showProgress(0, 0);
 
   const needsCamera = !on && "Start your camera first.";
   baselineButton.textContent = baseline ? "Recalibrate baseline" : "Establish baseline";
@@ -64,10 +66,12 @@ export function showOverlay(base64Jpeg) {
 }
 
 /**
- * @param {number} progress 0–1
- * @param {number} secondsLeft
+ * @param {number} elapsedMs Time since the recording started; negative during the lead-in.
+ * @param {number} durationMs
  */
-export function showProgress(progress, secondsLeft) {
-  recordingProgressBar.style.width = `${Math.round(progress * 100)}%`;
-  recordingCountdown.textContent = secondsLeft > 0 ? `${secondsLeft}s remaining` : "Saving…";
+export function showProgress(elapsedMs, durationMs) {
+  const secondsLeft = Math.ceil((durationMs - elapsedMs) / 1000);
+  recordingProgressBar.style.width = `${Math.min(100, Math.max(0, (elapsedMs / durationMs) * 100))}%`;
+  if (elapsedMs < 0) recordingCountdown.textContent = `Get into position… ${Math.ceil(-elapsedMs / 1000)}`;
+  else recordingCountdown.textContent = secondsLeft > 0 ? `${secondsLeft}s remaining` : "Saving…";
 }

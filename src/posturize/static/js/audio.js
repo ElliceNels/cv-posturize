@@ -45,3 +45,36 @@ export function playPostureReminder() {
   oscillator.start(now);
   oscillator.stop(now + BEEP_DURATION_S);
 }
+
+/**
+ * Play a short beep `delay` seconds from now. Silent until Start camera has enabled audio.
+ *
+ * @param {number} frequency
+ * @param {number} seconds
+ * @param {number} [delay]
+ */
+function playTone(frequency, seconds, delay = 0) {
+  if (!ctx || ctx.state !== "running") return;
+  const start = ctx.currentTime + delay;
+  const oscillator = ctx.createOscillator();
+  const volume = ctx.createGain();
+  oscillator.frequency.value = frequency;
+  volume.gain.setValueAtTime(0.5, start);
+  volume.gain.exponentialRampToValueAtTime(0.01, start + seconds);
+  oscillator.connect(volume).connect(ctx.destination);
+  oscillator.start(start);
+  oscillator.stop(start + seconds);
+}
+
+/** @param {number} seconds Tick once a second, then a higher beep when time is up. */
+export function playCountdown(seconds) {
+  for (let i = 0; i < seconds; i++) playTone(660, 0.08, i);
+  playTone(990, 0.2, seconds);
+}
+
+export function playSuccess() {
+  playTone(660, 0.12);
+  playTone(990, 0.25, 0.12);
+}
+
+export const playFailure = () => playTone(220, 0.4);

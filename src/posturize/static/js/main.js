@@ -1,10 +1,13 @@
-import { preparePostureReminderAudio } from "./audio.js";
+import { playCountdown, playFailure, playSuccess, preparePostureReminderAudio } from "./audio.js";
 import { isCameraOn, startCamera, stopCamera } from "./camera.js";
 import { BASELINE_DURATION_MS, baselineFrom, THRESHOLD_DURATION_MS, thresholdFrom } from "./posture.js";
 import { addSample, isRecording, startRecording, stopRecording } from "./recorder.js";
 import { loadBaseline, loadThreshold, saveBaseline, saveThreshold } from "./storage.js";
 
 import * as ui from "./ui.js";
+
+// Time to turn into position after clicking, before a recording starts counting.
+const LEAD_IN_MS = 3000;
 
 /** @type {CameraState} */
 let camera = "idle";
@@ -46,13 +49,23 @@ function turnCameraOff(errorMessage) {
  * @param {(samples: Sample[]) => void} save
  */
 function record(durationMs, save) {
-  startRecording(durationMs, ui.showProgress, (samples) => {
+  /** @param {number} elapsedMs */
+  const onProgress = (elapsedMs) => ui.showProgress(elapsedMs, durationMs);
+  startRecording(durationMs, LEAD_IN_MS, onProgress, (samples) => {
     render();
     if (samples.length) save(samples);
-    else window.alert("Could not save recording. Stay in side view so ear, shoulder, and hip are visible.");
+    else fail("Could not save recording. Stay in side view so ear, shoulder, and hip are visible.");
   });
 
+  playCountdown(LEAD_IN_MS / 1000);
+  onProgress(-LEAD_IN_MS);
   render();
+}
+
+/** @param {string} message */
+function fail(message) {
+  playFailure();
+  window.alert(message);
 }
 
 /**
@@ -65,6 +78,7 @@ function saveBaselineFrom(samples) {
   baseline = baselineFrom(samples);
   threshold = null;
   saveBaseline(baseline);
+  playSuccess();
   render();
 }
 
@@ -79,13 +93,12 @@ function saveBaselineFrom(samples) {
 function saveThresholdFrom(samples) {
   const candidate = baseline && thresholdFrom(samples, baseline);
   if (!candidate) {
-    window.alert(
-      "Didn't detect your head moving forward. Keep your shoulders still, push your head forward, and try again.",
-    );
+    fail("Didn't detect your head moving forward. Keep your shoulders still, push your head forward, and try again.");
     return;
   }
   threshold = candidate;
   saveThreshold(threshold);
+  playSuccess();
   render();
 }
 
