@@ -4,10 +4,10 @@ from pathlib import Path
 from flask import Flask, jsonify, render_template, request
 from flask_sock import Sock
 
-from posture_detector.posture_overlay import process_frame
+from posturize.posture_detector.posture_overlay import process_frame
 
 MAX_FRAME_BYTES = 1024 * 1024
-DATA_DIR = Path(__file__).resolve().parent / "data"
+DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 
 app = Flask(__name__)
 app.config["SOCK_SERVER_OPTIONS"] = {"max_message_size": MAX_FRAME_BYTES}

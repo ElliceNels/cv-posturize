@@ -5,21 +5,26 @@ tracking (ear, shoulder, hip) and a personal posture baseline.
 
 ## Run locally
 
-From the repository root, create and activate a virtual environment, then install
-the app dependencies:
+From the repository root, either use [uv](https://docs.astral.sh/uv/):
 
-```powershell
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python app.py
+```sh
+uv run -m posturize.app
+```
+
+or plain pip (Python 3.12+):
+
+```sh
+python -m venv .venv
+source .venv/bin/activate  # Windows: .\.venv\Scripts\Activate.ps1
+python -m pip install -e .
+python -m posturize.app
 ```
 
 Open <http://localhost:5000> in a browser and choose **Start camera**.
 The browser will ask for camera permission. Camera access uses the browser's
 `getUserMedia` API and works on `localhost` for development.
 
-On first run, MediaPipe downloads `pose_landmarker_lite.task` into `posture_detector/`.
+On first run, MediaPipe downloads `pose_landmarker_lite.task` into `src/posturize/posture_detector/`.
 
 ## View on a phone with Cloudflare Quick Tunnel
 
@@ -33,7 +38,7 @@ below.
 In the first window, start Flask from the repository root:
 
 ```powershell
-.\.venv\Scripts\python.exe app.py
+.\.venv\Scripts\python.exe -m posturize.app
 ```
 
 In the second window, start the tunnel:
@@ -66,7 +71,7 @@ When you start the camera:
    frames per second. It waits for Flask's acknowledgement before sending
    another frame, preventing a backlog.
 3. Flask passes the bytes to
-   [`posture_detector/posture_overlay.py`](./posture_detector/posture_overlay.py).
+   [`posture_overlay.py`](./src/posturize/posture_detector/posture_overlay.py).
    MediaPipe tracks the ear, shoulder, and hip (side view), draws an overlay, and
    returns JSON with tracking readings plus a JPEG for the preview.
 4. **Establish baseline** averages those readings for 15 seconds and stores them

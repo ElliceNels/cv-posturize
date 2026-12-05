@@ -225,7 +225,7 @@ __marimo__/
 *.exe
 
 # Downloaded on first run (MediaPipe Tasks API)
-posture_detector/*.task
+src/posturize/posture_detector/*.task
 
 # Runtime posture dumps (see data/README.md)
 data/*.json
