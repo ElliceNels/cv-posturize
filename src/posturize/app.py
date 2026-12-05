@@ -1,13 +1,22 @@
 import json
 from pathlib import Path
+from typing import Final, Literal
 
 from flask import Flask, jsonify, render_template, request
+from flask.typing import ResponseReturnValue
 from flask_sock import Sock
 
 from posturize.posture_detector.posture_overlay import process_frame
 
-MAX_FRAME_BYTES = 1024 * 1024
-DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+MAX_FRAME_BYTES: Final = 1024 * 1024
+DATA_DIR: Final = Path(__file__).resolve().parents[2] / "data"
+
+type CalibrationKind = Literal["baseline", "threshold"]
+# A key every valid payload of that kind has.
+REQUIRED_KEY: Final[dict[CalibrationKind, str]] = {
+    "baseline": "points",
+    "threshold": "head_forward_change",
+}
 
 app = Flask(__name__)
 app.config["SOCK_SERVER_OPTIONS"] = {"max_message_size": MAX_FRAME_BYTES}
@@ -19,17 +28,23 @@ def home():
     return render_template("index.html")
 
 
-@app.post("/api/baseline")
-def save_baseline():
-    baseline = request.get_json(silent=True)
-    if not isinstance(baseline, dict) or "points" not in baseline:
-        return jsonify({"error": "Invalid baseline payload."}), 400
+@app.post("/api/<any(baseline, threshold):kind>")
+def save_calibration(kind: CalibrationKind) -> ResponseReturnValue:
+    calibration = request.get_json(silent=True)
+
+    if not isinstance(calibration, dict) or REQUIRED_KEY[kind] not in calibration:
+        return jsonify({"error": f"Invalid {kind} payload."}), 400
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-    (DATA_DIR / "posture_baseline.json").write_text(
-        json.dumps(baseline, indent=2),
-        encoding="utf-8",
-    )
+    out_dir = DATA_DIR / f"posture_{kind}.json"
+
+    txt = json.dumps(calibration, indent=2)
+    out_dir.write_text(txt, encoding="utf-8")
+
+    if kind == "baseline":
+        # A threshold is measured from the old baseline, so it's meaningless against the new one.
+        (DATA_DIR / "posture_threshold.json").unlink(missing_ok=True)
+
     return "", 204
 
 

@@ -1,14 +1,15 @@
 <!doctype html>
 <html lang="en">
+
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f5f7f3">
     <title>Posturize — posture check</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
-    <script src="{{ url_for('static', filename='audio_reminder.js') }}" defer></script>
-    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+    <script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
   </head>
+
   <body>
     <main class="page">
       <header class="topbar">
@@ -20,9 +21,8 @@
       </header>
 
       <section class="intro" aria-labelledby="page-title">
-        <p class="eyebrow">YOUR DESK-SIDE COMPANION</p>
         <h1 id="page-title">Make room for a<br><span>more comfortable day.</span></h1>
-        <p class="intro-copy">A gentle posture check starts with your camera. You’re in control of when it’s on.</p>
+        <p class="intro-copy">Start a posture check with your camera</p>
       </section>
 
       <section class="tracker" aria-label="Camera preview and tracking controls">
@@ -47,31 +47,36 @@
         </div>
 
         <div class="controls-panel">
-          <p class="eyebrow">READY WHEN YOU ARE</p>
+          <p class="eyebrow">Ready when you are</p>
           <h2>Start with a quick check-in.</h2>
-          <p class="controls-copy">Allow the browser camera access to see your posture.</p>
-
-          <div class="button-row">
-            <button id="start-button" class="button button-primary" type="button">Start camera</button>
-            <button id="stop-button" class="button button-secondary" type="button" disabled>Stop</button>
-          </div>
-
-          <button id="recalibrate-button" class="recalibrate-button" type="button" disabled>Establish baseline</button>
-
-          <div id="baseline-panel" class="baseline-panel" hidden>
-            <p class="baseline-instruction">Sit comfortably upright. Averaging your posture for 15 seconds.</p>
-            <div class="baseline-progress">
-              <span id="baseline-progress-bar" class="baseline-progress-bar"></span>
+          <ol class="steps">
+            <li>
+              <h3>Turn on your camera</h3>
+              <p class="step-copy">Sit side-on so your ear, shoulder, and hip are in view.</p>
+              <button id="camera-button" class="button button-primary" type="button">Start camera</button>
+            </li>
+            <li>
+              <h3>Set your baseline</h3>
+              <p id="baseline-note" class="step-copy"></p>
+              <button id="baseline-button" class="button button-secondary" type="button" disabled>Establish baseline</button>
+            </li>
+            <li>
+              <h3>Set your alert threshold</h3>
+              <p id="threshold-note" class="step-copy"></p>
+              <button id="threshold-button" class="button button-secondary" type="button" disabled>Set threshold</button>
+            </li>
+          </ol>
+          <div id="recording-panel" class="recording-panel" hidden>
+            <div class="recording-progress">
+              <span id="recording-progress-bar" class="recording-progress-bar"></span>
             </div>
-            <p id="baseline-countdown" class="baseline-countdown"></p>
+            <p id="recording-countdown" class="recording-countdown"></p>
           </div>
-
-          <p id="baseline-note" class="recalibrate-note">After the camera is on, establish your reference posture (15 seconds, sitting upright).</p>
         </div>
       </section>
 
-      <footer class="page-footer">
-      </footer>
+      <footer class="page-footer"></footer>
     </main>
   </body>
+
 </html>
