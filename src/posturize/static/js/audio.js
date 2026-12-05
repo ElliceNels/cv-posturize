@@ -3,20 +3,20 @@ const BEEP_GAIN = 1.5;
 const BEEP_END_GAIN = 0.01;
 const BEEP_DURATION_S = 1;
 
-let audioContext = null;
+/** @type {AudioContext | null} */
+let ctx = null;
 
-function preparePostureReminderAudio() {
+export function preparePostureReminderAudio() {
   if (!window.AudioContext) {
     window.alert("This browser does not support audible reminders.");
     return;
   }
 
   try {
-    if (!audioContext) {
-      audioContext = new window.AudioContext();
-    }
-    if (audioContext.state !== "running") {
-      audioContext.resume().catch(() => {
+    if (!ctx) ctx = new window.AudioContext();
+
+    if (ctx.state !== "running") {
+      ctx.resume().catch(() => {
         window.alert("Could not enable audio reminders in this browser.");
       });
     }
@@ -26,24 +26,22 @@ function preparePostureReminderAudio() {
   }
 }
 
-function playPostureReminder() {
-  if (!audioContext || audioContext.state !== "running") {
+export function playPostureReminder() {
+  if (!ctx || ctx.state !== "running") {
     window.alert("Reminder audio is unavailable. Start the camera and try again.");
     return;
   }
 
-  const now = audioContext.currentTime;
-  const oscillator = audioContext.createOscillator();
-  const volume = audioContext.createGain();
+  const now = ctx.currentTime;
+  const oscillator = ctx.createOscillator();
+  const volume = ctx.createGain();
+
   oscillator.type = "sine";
   oscillator.frequency.setValueAtTime(BEEP_FREQUENCY_HZ, now);
   volume.gain.setValueAtTime(BEEP_GAIN, now);
   volume.gain.exponentialRampToValueAtTime(BEEP_END_GAIN, now + BEEP_DURATION_S);
   oscillator.connect(volume);
-  volume.connect(audioContext.destination);
+  volume.connect(ctx.destination);
   oscillator.start(now);
   oscillator.stop(now + BEEP_DURATION_S);
 }
-
-window.preparePostureReminderAudio = preparePostureReminderAudio;
-window.playPostureReminder = playPostureReminder;
