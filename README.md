@@ -1,7 +1,15 @@
-# cv-posturize
+<div align="center">
 
-A small Flask web app for the Posturize posture-check project: live camera
-tracking (ear, shoulder, hip) and a personal posture baseline.
+<img alt="posturize" src="src/posturize/static/img/posturize-lockup.svg" width="180">
+
+A small Flask CV app that nags you to sit up straight.
+
+[![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](https://www.python.org)
+[![Flask](https://img.shields.io/badge/Flask-3-3BABC3?logo=flask&logoColor=white)](https://flask.palletsprojects.com)
+[![MediaPipe](https://img.shields.io/badge/MediaPipe-Pose-FF6F00?logo=mediapipe&logoColor=white)](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker)
+[![OpenCV](https://img.shields.io/badge/OpenCV-4-5C3EE8?logo=opencv&logoColor=white)](https://opencv.org)
+
+</div>
 
 ## Run locally
 
@@ -84,3 +92,7 @@ JSON copies are also written under [`data/`](./data/) while the server is runnin
 
 Press **Stop** to close the camera and WebSocket. Frame data is not saved on the
 server. Each frame must be no larger than 1 MB.
+
+## Credits
+
+Logo adapted from the [shrimp emoji](https://github.com/googlefonts/noto-emoji/blob/main/2D/svg/emoji_u1f990.svg) in [Noto Emoji](https://github.com/googlefonts/noto-emoji), © 2013 Google, licensed under [Apache 2.0](src/posturize/static/img/LICENSE-noto-emoji).
