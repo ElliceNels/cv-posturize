@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en">
+
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,6 +10,7 @@
     <script src="{{ url_for('static', filename='audio_reminder.js') }}" defer></script>
     <script src="{{ url_for('static', filename='app.js') }}" defer></script>
   </head>
+
   <body>
     <main class="page">
       <header class="topbar">
@@ -20,9 +22,8 @@
       </header>
 
       <section class="intro" aria-labelledby="page-title">
-        <p class="eyebrow">YOUR DESK-SIDE COMPANION</p>
         <h1 id="page-title">Make room for a<br><span>more comfortable day.</span></h1>
-        <p class="intro-copy">A gentle posture check starts with your camera. You’re in control of when it’s on.</p>
+        <p class="intro-copy">Start a posture check with your camera</p>
       </section>
 
       <section class="tracker" aria-label="Camera preview and tracking controls">
@@ -47,7 +48,7 @@
         </div>
 
         <div class="controls-panel">
-          <p class="eyebrow">READY WHEN YOU ARE</p>
+          <p class="eyebrow">Ready when you are</p>
           <h2>Start with a quick check-in.</h2>
           <ol class="steps">
             <li>
@@ -59,19 +60,24 @@
               <h3>Set your baseline</h3>
               <p id="baseline-note" class="step-copy"></p>
               <button id="baseline-button" class="button button-secondary" type="button" disabled>Establish baseline</button>
-              <div id="baseline-panel" class="baseline-panel" hidden>
-                <div class="baseline-progress">
-                  <span id="baseline-progress-bar" class="baseline-progress-bar"></span>
-                </div>
-                <p id="baseline-countdown" class="baseline-countdown"></p>
-              </div>
+            </li>
+            <li>
+              <h3>Set your alert threshold</h3>
+              <p id="threshold-note" class="step-copy"></p>
+              <button id="threshold-button" class="button button-secondary" type="button" disabled>Set threshold</button>
             </li>
           </ol>
+          <div id="recording-panel" class="recording-panel" hidden>
+            <div class="recording-progress">
+              <span id="recording-progress-bar" class="recording-progress-bar"></span>
+            </div>
+            <p id="recording-countdown" class="recording-countdown"></p>
+          </div>
         </div>
       </section>
 
-      <footer class="page-footer">
-      </footer>
+      <footer class="page-footer"></footer>
     </main>
   </body>
+
 </html>
