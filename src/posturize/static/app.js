@@ -5,13 +5,12 @@ const preview = document.querySelector("#camera-preview");
 const trackingOverlay = document.querySelector("#tracking-overlay");
 const placeholder = document.querySelector("#preview-placeholder");
 const cameraIndicator = document.querySelector("#camera-indicator");
-const recalibrateButton = document.querySelector("#recalibrate-button");
+const cameraButton = document.querySelector("#camera-button");
+const baselineButton = document.querySelector("#baseline-button");
 const baselinePanel = document.querySelector("#baseline-panel");
 const baselineProgressBar = document.querySelector("#baseline-progress-bar");
 const baselineCountdown = document.querySelector("#baseline-countdown");
 const baselineNote = document.querySelector("#baseline-note");
-const startButton = document.querySelector("#start-button");
-const stopButton = document.querySelector("#stop-button");
 const frameCanvas = document.createElement("canvas");
 const frameContext = frameCanvas.getContext("2d");
 
@@ -23,20 +22,21 @@ let postureBaseline = null;
 let baselineCapture = null;
 
 function setCameraActive(active) {
-  startButton.disabled = active;
-  stopButton.disabled = !active;
+  cameraButton.textContent = active ? "Stop camera" : "Start camera";
+  cameraButton.disabled = false;
   placeholder.hidden = active;
-  recalibrateButton.disabled = !active || Boolean(baselineCapture);
-  updateBaselineNote();
+  baselineButton.disabled = !active || Boolean(baselineCapture);
+  updateBaselineStep();
 }
 
-function updateBaselineNote() {
+function updateBaselineStep() {
   if (baselineCapture) {
     return;
   }
+  baselineButton.textContent = postureBaseline ? "Recalibrate baseline" : "Establish baseline";
   baselineNote.textContent = postureBaseline
-    ? "Personal baseline saved. Select Establish baseline to recalibrate."
-    : "After the camera is on, establish your reference posture (15 seconds, sitting upright).";
+    ? "Baseline saved. Recalibrate any time."
+    : `Sit comfortably upright for ${BASELINE_DURATION_MS / 1000} seconds.`;
 }
 
 function loadStoredBaseline() {
@@ -74,7 +74,7 @@ function finishBaselineCapture() {
   baselinePanel.hidden = true;
   baselineProgressBar.style.width = "0%";
   baselineCountdown.textContent = "";
-  updateBaselineNote();
+  updateBaselineStep();
   setCameraActive(Boolean(cameraStream));
 
   if (!samples.length) {
@@ -100,7 +100,7 @@ function finishBaselineCapture() {
     },
   };
   saveBaseline(postureBaseline);
-  updateBaselineNote();
+  updateBaselineStep();
 }
 
 function startBaselineCapture() {
@@ -111,7 +111,7 @@ function startBaselineCapture() {
   const startedAt = Date.now();
   baselineCapture = { startedAt, samples: [], timerId: null };
   baselinePanel.hidden = false;
-  recalibrateButton.disabled = true;
+  baselineButton.disabled = true;
 
   baselineCapture.timerId = window.setInterval(() => {
     const elapsed = Date.now() - startedAt;
@@ -300,7 +300,7 @@ async function startCamera() {
   }
 
   window.preparePostureReminderAudio();
-  startButton.disabled = true;
+  cameraButton.disabled = true;
   cameraIndicator.dataset.state = "pending";
 
   try {
@@ -328,9 +328,7 @@ async function startCamera() {
 }
 
 postureBaseline = loadStoredBaseline();
-updateBaselineNote();
+updateBaselineStep();
 
-recalibrateButton.textContent = "Establish baseline";
-recalibrateButton.addEventListener("click", startBaselineCapture);
-startButton.addEventListener("click", startCamera);
-stopButton.addEventListener("click", stopCamera);
+baselineButton.addEventListener("click", startBaselineCapture);
+cameraButton.addEventListener("click", () => (cameraStream ? stopCamera() : startCamera()));
