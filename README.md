@@ -39,7 +39,7 @@ On first run, MediaPipe downloads `pose_landmarker_lite.task` into the user cach
 
 Cloudflare Quick Tunnels provide a temporary HTTPS URL without requiring an
 account or domain. Install `cloudflared` for your OS using the
-[official downloads](https://developers.cloudflare.com/cloudflare/tunnel/downloads/),
+[official downloads](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/),
 then open two terminals. Package-manager installs (and the Windows MSI) add the
 command to PATH; if you use the standalone binary, run it by its full path as
 shown below.

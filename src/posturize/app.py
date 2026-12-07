@@ -15,7 +15,7 @@ type CalibrationKind = Literal["baseline", "threshold"]
 # A key every valid payload of that kind has.
 REQUIRED_KEY: Final[dict[CalibrationKind, str]] = {
     "baseline": "points",
-    "threshold": "head_forward_change",
+    "threshold": "neck_angle_change",
 }
 
 app = Flask(__name__)

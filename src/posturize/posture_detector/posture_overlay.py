@@ -1,5 +1,6 @@
 import base64
 import json
+import math
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -19,6 +20,7 @@ _MODEL_URL = (
 )
 
 # BlazePose landmark indices (same numbering as the legacy Solutions API).
+_NOSE = 0
 _LEFT_EAR = 7
 _RIGHT_EAR = 8
 _LEFT_SHOULDER = 11
@@ -84,8 +86,6 @@ def _side_points(landmarks: list[Any], width: int, height: int) -> dict[str, Any
     This function uses the landmarks to calculate the points for the left and right sides of the body.
     It returns the points for the left or right, depending which is more visible.
     """
-    del width, height
-
     left_vis = (
         _landmark_xy(landmarks, _LEFT_EAR)[2],
         _landmark_xy(landmarks, _LEFT_SHOULDER)[2],
@@ -114,11 +114,18 @@ def _side_points(landmarks: list[Any], width: int, height: int) -> dict[str, Any
     if min(ear_vis, shoulder_vis, hip_vis) < _MIN_VISIBILITY:
         return None
 
+    # Forward is the way the nose points, so this works whichever way the user faces the camera.
+    facing = 1 if landmarks[_NOSE].x >= ear_x else -1
+    # Landmarks are fractions of the frame's width and height; convert to pixels so the angle is true.
+    ear_beyond_shoulder_px = (ear_x - shoulder_x) * width * facing
+    ear_above_shoulder_px = (shoulder_y - ear_y) * height
+
     return {
         "ear": {"x": ear_x, "y": ear_y},
         "shoulder": {"x": shoulder_x, "y": shoulder_y},
         "hip": {"x": hip_x, "y": hip_y},
-        "head_forward_offset": ear_x - shoulder_x,
+        # Degrees the shoulder-to-ear line leans forward from vertical (negative = leans back).
+        "neck_angle": math.degrees(math.atan2(ear_beyond_shoulder_px, ear_above_shoulder_px)),
     }
 
 
@@ -182,7 +189,7 @@ def process_frame(frame_data: bytes) -> str:
                     "shoulder": points["shoulder"],
                     "hip": points["hip"],
                 },
-                "head_forward_offset": points["head_forward_offset"],
+                "neck_angle": points["neck_angle"],
             }
 
     # Match the mirrored webcam preview in the browser (see styles.css on #camera-preview).

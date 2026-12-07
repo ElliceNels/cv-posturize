@@ -19,7 +19,7 @@ const render = () => ui.render({ camera, recording: isRecording(), baseline, thr
 /** @param {FrameResult} result */
 function handleResult(result) {
   ui.showOverlay(result.frame_jpeg_base64);
-  if (result.tracking) addSample({ points: result.points, head_forward_offset: result.head_forward_offset });
+  if (result.tracking) addSample({ points: result.points, neck_angle: result.neck_angle });
 }
 
 async function turnCameraOn() {

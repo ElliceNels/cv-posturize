@@ -18,7 +18,7 @@ function standardDeviation(values) {
  * @returns {Baseline}
  */
 export function baselineFrom(samples) {
-  const offsets = samples.map((s) => s.head_forward_offset);
+  const angles = samples.map((s) => s.neck_angle);
 
   /** @param {keyof Points} key */
   const averagePoint = (key) => ({
@@ -30,8 +30,8 @@ export function baselineFrom(samples) {
     capturedAt: new Date().toISOString(),
     sampleCount: samples.length,
     durationMs: BASELINE_DURATION_MS,
-    head_forward_offset: avg(offsets),
-    head_forward_spread: standardDeviation(offsets),
+    neck_angle: avg(angles),
+    neck_angle_spread: standardDeviation(angles),
     points: { ear: averagePoint("ear"), shoulder: averagePoint("shoulder"), hip: averagePoint("hip") },
   };
 }
@@ -39,11 +39,11 @@ export function baselineFrom(samples) {
 /**
  * @param {Sample[]} samples
  * @param {Baseline} baseline
- * @returns {Threshold | null} `null` when the lean is too small to tell apart from upright wobble
+ * @returns {Threshold | null} `null` when the head didn't lean forward clearly more than its upright wobble
  */
 export function thresholdFrom(samples, baseline) {
-  const change = avg(samples.map((s) => s.head_forward_offset)) - baseline.head_forward_offset;
-  if (Math.abs(change) < MIN_LEAN_SPREADS * baseline.head_forward_spread) return null;
+  const change = avg(samples.map((s) => s.neck_angle)) - baseline.neck_angle;
+  if (change < MIN_LEAN_SPREADS * baseline.neck_angle_spread) return null;
 
-  return { capturedAt: new Date().toISOString(), head_forward_change: change };
+  return { capturedAt: new Date().toISOString(), neck_angle_change: change };
 }
