@@ -88,6 +88,7 @@ button {
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 1.8px;
+  text-transform: uppercase;
 }
 
 h1,
@@ -263,20 +264,36 @@ video {
   line-height: 1.3;
 }
 
-.controls-copy {
-  margin: 12px 0 22px;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.7;
+.steps {
+  display: grid;
+  gap: 24px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
 }
 
-.button-row {
-  display: flex;
-  gap: 10px;
-  margin-top: 18px;
+.steps h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.steps h3::before {
+  color: var(--green);
+  content: counter(step) ". ";
+  counter-increment: step;
+}
+
+.step-copy {
+  margin: 4px 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 .button {
+  width: 100%;
   min-height: 44px;
   padding: 0 17px;
   border: 1px solid transparent;
@@ -292,14 +309,12 @@ video {
 }
 
 .button:focus-visible,
-.recalibrate-button:focus-visible,
 .brand:focus-visible {
   outline: 3px solid rgba(47, 114, 89, 0.35);
   outline-offset: 3px;
 }
 
 .button-primary {
-  flex: 1;
   color: var(--white);
   background: var(--green);
 }
@@ -309,7 +324,6 @@ video {
 }
 
 .button-secondary {
-  min-width: 82px;
   border-color: #dfe6df;
   color: var(--ink);
   background: var(--white);
@@ -319,53 +333,27 @@ video {
   background: #f5f8f4;
 }
 
-.button:disabled,
-.recalibrate-button:disabled {
+.button:disabled {
   cursor: not-allowed;
   opacity: 0.52;
 }
 
-.recalibrate-button {
-  margin: 18px 0 0;
-  padding: 0;
-  border: 0;
-  color: var(--green);
-  background: transparent;
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.recalibrate-note {
-  margin: 5px 0 0;
-  color: #8a968e;
-  font-size: 10px;
-  line-height: 1.5;
-}
-
-.baseline-panel {
-  margin: 14px 0;
+.recording-panel {
+  margin: 12px 0 0;
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: #fafcf9;
 }
 
-.baseline-instruction {
-  margin: 0 0 10px;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.baseline-progress {
+.recording-progress {
   height: 8px;
   overflow: hidden;
   border-radius: 999px;
   background: #e2eae4;
 }
 
-.baseline-progress-bar {
+.recording-progress-bar {
   display: block;
   width: 0%;
   height: 100%;
@@ -374,7 +362,7 @@ video {
   transition: width 120ms linear;
 }
 
-.baseline-countdown {
+.recording-countdown {
   margin: 8px 0 0;
   color: var(--green-dark);
   font-size: 11px;
