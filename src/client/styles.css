@@ -1,9 +1,9 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Manrope:wght@600;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=DM+Sans:wght@400;600;700&display=swap");
 
 :root {
   --ink: #20342e;
-  --muted: #718078;
-  --faint: #829087;
+  --muted: #5b6a63;
+  --faint: #6b7a72;
   --green: #2f7259;
   --green-dark: #245c47;
   --red: #cc665d;
@@ -22,15 +22,15 @@
 }
 
 body {
+  display: flex;
   min-height: 100vh;
   margin: 0;
-  background: radial-gradient(ellipse at 87% 14%, #e2eee1cc, transparent 34rem), #f7f3ea;
+  flex-direction: column;
+  background: #d5e3da;
 }
 
-h1,
-h2,
 .brand {
-  font-family: Manrope, sans-serif;
+  font-family: "Bricolage Grotesque", sans-serif;
 }
 
 button {
@@ -42,9 +42,17 @@ button {
   outline-offset: 3px;
 }
 
+/* Fills the space under the top bar, with a third of the spare space above the card and two thirds below. */
 .page {
+  display: grid;
   width: min(1600px, 100% - 48px);
   margin: 0 auto;
+  flex: 1;
+  grid-template-rows: 1fr auto 2fr;
+}
+
+.tracker {
+  grid-row: 2;
 }
 
 .topbar {
@@ -55,66 +63,32 @@ button {
   align-items: center;
   justify-content: space-between;
   min-height: 88px;
+  /* Full width, with the logo lined up with the page content below. */
+  padding-inline: max(24px, (100% - 1600px) / 2);
   border-bottom: 1px solid #20342e14;
-  background: #f5f7f3;
+  background: white;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   color: inherit;
-  font-size: 19px;
-  font-weight: 800;
-  letter-spacing: -0.8px;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
   text-decoration: none;
 }
 
-.brand-mark {
-  display: grid;
-  width: 30px;
-  height: 30px;
-  place-items: center;
-  border-radius: 10px 10px 10px 3px;
-  color: white;
-  background: var(--green);
-  font-size: 20px;
-}
-
-.topbar-note {
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.intro {
-  max-width: 640px;
-  margin: 64px 0 38px;
-
-  h1 {
-    margin: 0;
-    font-size: clamp(36px, 5vw, 56px);
-    font-weight: 600;
-    letter-spacing: -0.05em;
-    line-height: 1.12;
-  }
-
-  span {
-    color: var(--green);
-  }
-
-  p {
-    margin: 18px 0 0;
-    color: var(--muted);
-    font-size: 15px;
-  }
+.brand img {
+  height: 52px;
 }
 
 .tracker {
   display: grid;
   grid-template-columns: minmax(300px, 36%) minmax(0, 1fr);
-  margin-bottom: 32px;
+  margin: 32px 0;
   overflow: hidden;
-  border: 1px solid #20342e12;
   border-radius: 18px;
   background: white;
   box-shadow: 0 20px 60px #253d3214;
@@ -123,38 +97,59 @@ button {
 /* Camera preview */
 
 .preview-panel {
+  display: grid;
   order: 1;
-  padding: 28px;
-  background: #fbfcfa;
-}
-
-.preview-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 14px;
-  color: var(--faint);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1.4px;
 }
 
 .camera-indicator {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #b6c1ba;
+  --dot: #9aa8a0;
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px 5px 8px;
+  border-radius: 999px;
+  color: var(--ink);
+  background: #ffffffd9;
+  font-size: 11px;
+  font-weight: 700;
+
+  &::before {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--dot);
+    content: "";
+  }
+
+  &::after {
+    content: "Off";
+  }
 
   &[data-state="pending"] {
-    background: #d7a64e;
+    --dot: #d7a64e;
+
+    &::after {
+      content: "Starting";
+    }
   }
 
   &[data-state="active"] {
-    background: #42a578;
+    --dot: #42a578;
+
+    &::after {
+      content: "Live";
+    }
   }
 
   &[data-state="error"] {
-    background: var(--red);
+    --dot: var(--red);
+
+    &::after {
+      content: "Error";
+    }
   }
 }
 
@@ -162,19 +157,21 @@ button {
 .video-frame {
   position: relative;
   display: grid;
-  aspect-ratio: 4 / 3;
+  /* At least 16:9, and stretched to fill a card that the steps make taller. */
+  place-self: stretch;
+  min-width: 0;
+  aspect-ratio: 16 / 9;
   overflow: hidden;
   place-items: center;
-  border-radius: 12px;
-  background: #edf1ec;
+  background: #f1f5f2;
+}
+
+/* Dark bars beside a video that doesn't fill the frame, once the camera is on. */
+.video-frame:has(.preview-placeholder[hidden]) {
+  background: #1b1c1e;
 }
 
 /* Mirrored, so moving left moves left on screen; the overlay matches so the dots line up. */
-/* Dark bars beside a video that doesn't fill the frame, once the camera is on. */
-.video-frame:has(.preview-placeholder[hidden]) {
-  background: #18201c;
-}
-
 video {
   position: absolute;
   inset: 0;
@@ -216,16 +213,20 @@ video {
   }
 }
 
+/* The app's main output, so it's large enough to read from across the desk. */
 .posture-status {
   position: absolute;
-  top: 12px;
-  left: 12px;
+  bottom: 18px;
+  left: 50%;
   margin: 0;
-  padding: 6px 10px;
-  border-radius: 6px;
+  padding: 10px 20px;
+  border-radius: 8px;
   color: white;
-  font-size: 13px;
+  box-shadow: 0 8px 24px #0000004d;
+  font-size: 20px;
   font-weight: 600;
+  white-space: nowrap;
+  translate: -50% 0;
 
   &[data-status="within"] {
     background: var(--green);
@@ -236,7 +237,8 @@ video {
   }
 
   &[data-status="lost"] {
-    background: #20342ec7;
+    color: var(--ink);
+    background: #e3b35c;
   }
 }
 
@@ -245,18 +247,18 @@ video {
   display: grid;
   justify-items: center;
   gap: 12px;
-  color: var(--faint);
+  color: var(--muted);
   font-size: 13px;
 }
 
 .camera-icon {
   width: 54px;
   padding: 13px;
-  border: 1px solid #dfe7df;
+  border: 1px solid var(--line);
   border-radius: 17px;
-  background: #ffffffad;
+  background: white;
   fill: none;
-  stroke: #75917e;
+  stroke: var(--green);
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.8;
@@ -265,44 +267,69 @@ video {
 /* Controls */
 
 .controls-panel {
-  align-self: center;
+  align-self: start;
   padding: 38px 34px;
-
-  h2 {
-    margin: 0;
-    font-size: 23px;
-    font-weight: 600;
-    letter-spacing: -0.9px;
-  }
 }
 
-.eyebrow {
-  margin: 0 0 14px;
-  color: var(--green);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1.8px;
-  text-transform: uppercase;
-}
-
+/* Numbered markers joined by a line, like a spine; a finished step's marker becomes a tick. */
 .steps {
+  --marker: 28px;
+  --gap: 28px;
   display: grid;
-  gap: 24px;
-  margin: 24px 0 0;
+  gap: var(--gap);
+  margin: 0;
   padding: 0;
   list-style: none;
   counter-reset: step;
 
-  h3 {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 600;
+  li {
+    position: relative;
+    padding-left: calc(var(--marker) + 16px);
 
     &::before {
+      position: absolute;
+      top: -4px;
+      left: 0;
+      z-index: 1;
+      display: grid;
+      width: var(--marker);
+      height: var(--marker);
+      place-items: center;
+      border: 1.5px solid var(--green);
+      border-radius: 50%;
       color: var(--green);
-      content: counter(step) ". ";
+      background: white;
+      content: counter(step);
       counter-increment: step;
+      font-size: 13px;
+      font-weight: 700;
     }
+
+    &:not(:last-child)::after {
+      position: absolute;
+      top: calc(var(--marker) - 4px);
+      bottom: calc(-1 * var(--gap) - 4px);
+      left: calc(var(--marker) / 2 - 1px);
+      width: 2px;
+      background: var(--line);
+      content: "";
+    }
+
+    &[data-done]::before {
+      color: white;
+      background: var(--green);
+      content: "✓";
+    }
+
+    &[data-done]:not(:last-child)::after {
+      background: var(--green);
+    }
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
   }
 
   p {
@@ -349,8 +376,9 @@ video {
   }
 }
 
+/* Lined up with the step text, clear of the markers. */
 .recording {
-  margin-top: 12px;
+  margin: 12px 0 0 44px;
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -383,20 +411,25 @@ video {
     width: calc(100% - 30px);
   }
 
+  .topbar {
+    padding-inline: 15px;
+  }
+
   .tracker {
     grid-template-columns: 1fr;
+    margin: 18px 0;
   }
 
   .preview-panel {
     order: 0;
-    padding: 18px;
+  }
+
+  .posture-status {
+    bottom: 12px;
+    font-size: 17px;
   }
 
   .controls-panel {
     padding: 30px 28px 34px;
-  }
-
-  .intro {
-    margin: 42px 0 26px;
   }
 }

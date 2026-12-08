@@ -25,6 +25,9 @@ const trackingDots = BODY_POINTS.map((name) => [name, byId<SVGCircleElement>(`tr
 const statusLabel = byId("posture-status");
 const camPlaceholder = byId("preview-placeholder");
 const camIndicator = byId("camera-indicator");
+const cameraStep = byId("camera-step");
+const baselineStep = byId("baseline-step");
+const thresholdStep = byId("threshold-step");
 const baselineNote = byId("baseline-note");
 const thresholdNote = byId("threshold-note");
 const recordingPanel = byId("recording-panel");
@@ -46,6 +49,11 @@ export function render({ camera, recording, baseline, threshold }: UiState): voi
   thresholdBtn.disabled = !cameraOn || recording || !baseline;
 
   recordingPanel.hidden = !recording;
+
+  // Ticks the step's marker.
+  cameraStep.toggleAttribute("data-done", cameraOn);
+  baselineStep.toggleAttribute("data-done", Boolean(baseline));
+  thresholdStep.toggleAttribute("data-done", Boolean(threshold));
 
   const needsCamera = !cameraOn && "Start your camera first.";
   baselineBtn.textContent = baseline ? "Recalibrate baseline" : "Establish baseline";
