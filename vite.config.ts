@@ -1,8 +1,11 @@
 import { defineConfig } from "vite";
 
-// Builds web/ into the folder Flask serves as /static/dist/.
+// `npm run dev` serves the page with live reload; the API and WebSocket go to the server (`npm run server`).
 export default defineConfig({
-  root: "web/html",
-  base: "/static/dist/",
-  build: { outDir: "../../src/posturize/static/dist", emptyOutDir: true },
+  server: {
+    proxy: {
+      "/api": "http://localhost:5000",
+      "/ws": { target: "ws://localhost:5000", ws: true },
+    },
+  },
 });

@@ -12,7 +12,7 @@ import { classifyPosture, computeBaseline, computeThreshold } from "./posture";
 import * as storage from "./storage";
 import { startTracking, stopTracking } from "./tracker";
 import * as ui from "./ui";
-import "../css/styles.css";
+import "./styles.css";
 
 let camera: ui.CameraState = "idle";
 let baseline = storage.loadBaseline();
