@@ -1,5 +1,5 @@
 import type { Baseline, Point, Points, PostureStatus, Threshold } from "./posture";
-import { BASELINE_DURATION_MS, THRESHOLD_DURATION_MS } from "./posture";
+import { BASELINE_DURATION_MS, THRESHOLD_DURATION_MS } from "./config";
 
 export type CameraState = "idle" | "pending" | "active" | "error";
 

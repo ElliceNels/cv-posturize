@@ -6,10 +6,7 @@ export function enableAudio(): void {
   void ctx.resume();
 }
 
-export function playPostureReminder(): void {
-  if (ctx?.state !== "running") window.alert("Reminder audio is unavailable. Start the camera and try again.");
-  else playTone(1448, 1, { gain: 1.5 });
-}
+export const playPostureReminder = (): void => playTone(1448, 1, { gain: 1.5 });
 
 /** Play a beep `delay` seconds from now. Silent until Start camera has enabled audio. */
 function playTone(frequency: number, seconds: number, { delay = 0, gain = 0.5 } = {}): void {

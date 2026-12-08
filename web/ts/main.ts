@@ -1,22 +1,18 @@
 import * as audio from "./audio";
-import type { PostureStatus, Sample } from "./posture";
 import {
   BASELINE_DURATION_MS,
-  classifyPosture,
-  computeBaseline,
-  computeThreshold,
+  LEAD_IN_MS,
+  RECORDING_TICK_MS,
+  REMINDER_AFTER_MS,
+  STATUS_HOLD_MS,
   THRESHOLD_DURATION_MS,
-} from "./posture";
+} from "./config";
+import type { PostureStatus, Sample } from "./posture";
+import { classifyPosture, computeBaseline, computeThreshold } from "./posture";
 import * as storage from "./storage";
 import { startTracking, stopTracking } from "./tracker";
 import * as ui from "./ui";
 import "../css/styles.css";
-
-// Time to turn into position after clicking, before a recording starts counting.
-const LEAD_IN_MS = 3000;
-const RECORDING_TICK_MS = 200;
-// A new posture status must last this long before it shows, so the label doesn't flicker at the threshold.
-const STATUS_HOLD_MS = 1000;
 
 let camera: ui.CameraState = "idle";
 let baseline = storage.loadBaseline();
@@ -24,13 +20,17 @@ let threshold = storage.loadThreshold();
 let recording: { samples: Sample[]; startsAt: number; timerId: number } | null = null;
 let shownStatus: PostureStatus | null = null;
 let pendingStatus: { status: PostureStatus | null; since: number } | null = null;
+/** When the head went forward, or the reminder last beeped; `null` while not forward. */
+let forwardSince: number | null = null;
 
 const render = () => ui.render({ camera, recording: recording !== null, baseline, threshold });
 
 /** @param sample `null` when tracking is lost. */
 function onSample(sample: Sample | null): void {
   ui.drawTracking(sample?.points ?? null);
-  ui.showStatus(holdStatus(classifyPosture(sample?.neckAngle ?? null, baseline, threshold)));
+  const status = holdStatus(classifyPosture(sample?.neckAngle ?? null, baseline, threshold));
+  ui.showStatus(status);
+  remindIfForward(status);
   storage.sendLiveSample(sample);
   if (sample && recording && Date.now() >= recording.startsAt) recording.samples.push(sample);
 }
@@ -56,11 +56,21 @@ function holdStatus(status: PostureStatus | null): PostureStatus | null {
   return shownStatus;
 }
 
+/** Beep once the head has been forward for `REMINDER_AFTER_MS`, and again every `REMINDER_AFTER_MS` it stays there. */
+function remindIfForward(status: PostureStatus | null): void {
+  if (status !== "forward") forwardSince = null;
+  else if (forwardSince === null) forwardSince = Date.now();
+  else if (Date.now() - forwardSince >= REMINDER_AFTER_MS) {
+    audio.playPostureReminder();
+    forwardSince = Date.now();
+  }
+}
+
 /** @param errorMessage Shown to the user, and marks the camera as failed rather than stopped. */
 function turnCameraOff(errorMessage?: string): void {
   stopRecording();
   stopTracking(ui.video);
-  shownStatus = pendingStatus = null;
+  shownStatus = pendingStatus = forwardSince = null;
   camera = errorMessage ? "error" : "idle";
   render();
   if (errorMessage) window.alert(errorMessage);

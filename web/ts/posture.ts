@@ -6,9 +6,6 @@ export type Threshold = { neckAngleChange: number };
 
 export type PostureStatus = "within" | "forward" | "lost";
 
-export const BASELINE_DURATION_MS = 15000;
-export const THRESHOLD_DURATION_MS = 5000;
-
 // A forward lean must be this many times bigger than the baseline's spread (its upright wobble) to count.
 const MIN_LEAN_VS_SPREAD = 3;
 
