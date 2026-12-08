@@ -5,15 +5,22 @@
 A small Flask CV app that nags you to sit up straight.
 
 [![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](https://www.python.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Flask](https://img.shields.io/badge/Flask-3-3BABC3?logo=flask&logoColor=white)](https://flask.palletsprojects.com)
 [![MediaPipe](https://img.shields.io/badge/MediaPipe-Pose-FF6F00?logo=mediapipe&logoColor=white)](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker)
-[![OpenCV](https://img.shields.io/badge/OpenCV-4-5C3EE8?logo=opencv&logoColor=white)](https://opencv.org)
 
 </div>
 
 ## Run locally
 
-From the repository root, either use [uv](https://docs.astral.sh/uv/):
+First build the frontend (TypeScript in [`web/`](./web/)) with [Node.js](https://nodejs.org) 20+:
+
+```sh
+npm install
+npm run build  # or `npm run dev` to rebuild on every change
+```
+
+Then, from the repository root, either use [uv](https://docs.astral.sh/uv/):
 
 ```sh
 uv run -m posturize.app
@@ -32,8 +39,7 @@ Open <http://localhost:5000> in a browser and choose **Start camera**.
 The browser will ask for camera permission. Camera access uses the browser's
 `getUserMedia` API and works on `localhost` for development.
 
-On first run, MediaPipe downloads `pose_landmarker_lite.task` into the user cache dir (`~/.cache/posturize/` on Linux,
-`%LOCALAPPDATA%\posturize\Cache\` on Windows).
+On first start, the browser downloads MediaPipe's `pose_landmarker_lite.task` model (about 5 MB) from Google.
 
 ## View on a phone with Cloudflare Quick Tunnel
 
@@ -72,26 +78,17 @@ The Quick Tunnel URL is public to anyone who has it, so do not share it.
 
 ## Frame processing
 
-When you start the camera:
+Pose tracking runs in the browser, so video never leaves the device:
 
-1. The browser captures a frame, scales it to at most 640 pixels wide, and
-   encodes it as a JPEG.
-2. It sends the JPEG through one open WebSocket to Flask, at up to about 30
-   frames per second. It waits for Flask's acknowledgement before sending
-   another frame, preventing a backlog.
-3. Flask passes the bytes to
-   [`posture_overlay.py`](./src/posturize/posture_detector/posture_overlay.py).
-   MediaPipe tracks the ear, shoulder, and hip (side view) and returns JSON with
-   the tracking readings. The browser draws them over the live video.
-4. **Establish baseline** averages those readings for 15 seconds and stores them
-   in the browser's `localStorage` under `posturize.postureBaseline.v1`.
+1. [`tracker.ts`](./web/ts/tracker.ts) runs MediaPipe's pose landmarker (WebAssembly, on the GPU) on every camera frame.
+2. It picks the ear, shoulder, and hip on the side facing the camera, and measures the neck angle from them.
+3. The page draws those points over the live video and compares the angle with your baseline and threshold.
+4. **Establish baseline** averages the readings for 15 seconds and stores them in the browser's `localStorage` under
+   `posturize.postureBaseline.v1`.
 
-JSON copies are also written under [`data/`](./data/) while the server is running:
-`latest_tracking.json` (live metrics) and `posture_baseline.json` (after baseline). See
-[`data/README.md`](./data/README.md).
-
-Press **Stop** to close the camera and WebSocket. Frame data is not saved on the
-server. Each frame must be no larger than 1 MB.
+The browser also sends each reading (a few hundred bytes) to Flask over a WebSocket. JSON copies are written under
+[`data/`](./data/) while the server is running: `latest_tracking.json` (live metrics) and `posture_baseline.json` (after
+baseline). See [`data/README.md`](./data/README.md).
 
 ## Credits
 

@@ -2,30 +2,30 @@ import json
 from pathlib import Path
 from typing import Final, Literal
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, request
 from flask.typing import ResponseReturnValue
 from flask_sock import Sock
+from simple_websocket import Server
 
-from posturize.posture_detector.posture_overlay import process_frame
-
-MAX_FRAME_BYTES: Final = 1024 * 1024
+MAX_SAMPLE_BYTES: Final = 4096
 DATA_DIR: Final = Path(__file__).resolve().parents[2] / "data"
 
 type CalibrationKind = Literal["baseline", "threshold"]
 # A key every valid payload of that kind has.
 REQUIRED_KEY: Final[dict[CalibrationKind, str]] = {
-    "baseline": "points",
-    "threshold": "neck_angle_change",
+    "baseline": "neckAngle",
+    "threshold": "neckAngleChange",
 }
 
 app = Flask(__name__)
-app.config["SOCK_SERVER_OPTIONS"] = {"max_message_size": MAX_FRAME_BYTES}
+app.config["SOCK_SERVER_OPTIONS"] = {"max_message_size": MAX_SAMPLE_BYTES}
 sock = Sock(app)
 
 
 @app.get("/")
-def home():
-    return render_template("index.html")
+def home() -> ResponseReturnValue:
+    # Built by Vite from web/index.html.
+    return app.send_static_file("dist/index.html")
 
 
 @app.post("/api/<any(baseline, threshold):kind>")
@@ -48,28 +48,12 @@ def save_calibration(kind: CalibrationKind) -> ResponseReturnValue:
     return "", 204
 
 
-@sock.route("/ws/frames")
-def receive_frames(ws):
-    while True:
-        frame_data = ws.receive()
-        if frame_data is None:
-            return
-        if not isinstance(frame_data, bytes) or not 0 < len(frame_data) <= MAX_FRAME_BYTES:
-            ws.close()
-            return
-
-        try:
-            response = process_frame(frame_data)
-        except ValueError as error:
-            app.logger.warning("Rejected an undecodable camera frame: %s", error)
-            ws.close()
-            return
-
-        DATA_DIR.mkdir(parents=True, exist_ok=True)
-        (DATA_DIR / "latest_tracking.json").write_text(response, encoding="utf-8")
-
-        del frame_data
-        ws.send(response)
+@sock.route("/ws/tracking")
+def receive_tracking(ws: Server) -> None:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    while (sample := ws.receive()) is not None:
+        if isinstance(sample, str):
+            (DATA_DIR / "latest_tracking.json").write_text(sample, encoding="utf-8")
 
 
 if __name__ == "__main__":

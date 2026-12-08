@@ -1,0 +1,124 @@
+import * as audio from "./audio";
+import type { Sample } from "./posture";
+import {
+  BASELINE_DURATION_MS,
+  classifyPosture,
+  computeBaseline,
+  computeThreshold,
+  THRESHOLD_DURATION_MS,
+} from "./posture";
+import * as storage from "./storage";
+import { startTracking, stopTracking } from "./tracker";
+import * as ui from "./ui";
+import "../css/styles.css";
+
+// Time to turn into position after clicking, before a recording starts counting.
+const LEAD_IN_MS = 3000;
+const RECORDING_TICK_MS = 200;
+
+let camera: ui.CameraState = "idle";
+let baseline = storage.loadBaseline();
+let threshold = storage.loadThreshold();
+let recording: { samples: Sample[]; startsAt: number; timerId: number } | null = null;
+
+const render = () => ui.render({ camera, recording: recording !== null, baseline, threshold });
+
+/** @param sample `null` when tracking is lost. */
+function onSample(sample: Sample | null): void {
+  ui.drawTracking(sample?.points ?? null);
+  ui.showStatus(classifyPosture(sample?.neckAngle ?? null, baseline, threshold));
+  storage.sendLiveSample(sample);
+  if (sample && recording && Date.now() >= recording.startsAt) recording.samples.push(sample);
+}
+
+async function turnCameraOn(): Promise<void> {
+  audio.enableAudio();
+  camera = "pending";
+  render();
+  try {
+    await startTracking(ui.video, onSample);
+    camera = "active";
+    render();
+  } catch (error) {
+    turnCameraOff(error instanceof Error ? error.message : String(error));
+  }
+}
+
+/** @param errorMessage Shown to the user, and marks the camera as failed rather than stopped. */
+function turnCameraOff(errorMessage?: string): void {
+  stopRecording();
+  stopTracking(ui.video);
+  camera = errorMessage ? "error" : "idle";
+  render();
+  if (errorMessage) window.alert(errorMessage);
+}
+
+/** Record samples for `durationMs` after a lead-in, then pass them to `onDone`. */
+function startRecording(durationMs: number, onDone: (samples: Sample[]) => void): void {
+  if (recording) return;
+
+  const startsAt = Date.now() + LEAD_IN_MS;
+  const timerId = window.setInterval(() => {
+    const elapsedMs = Date.now() - startsAt;
+    ui.showProgress(elapsedMs, durationMs);
+    if (elapsedMs < durationMs) return;
+
+    const samples = stopRecording();
+    render();
+    if (samples.length) onDone(samples);
+    else alertFailure("Could not save recording. Stay in side view so ear, shoulder, and hip are visible.");
+  }, RECORDING_TICK_MS);
+
+  recording = { samples: [], startsAt, timerId };
+  audio.playCountdown(LEAD_IN_MS / 1000);
+  ui.showProgress(-LEAD_IN_MS, durationMs);
+  render();
+}
+
+/** @returns Samples recorded so far. */
+function stopRecording(): Sample[] {
+  if (!recording) return [];
+
+  window.clearInterval(recording.timerId);
+  const { samples } = recording;
+  recording = null;
+  return samples;
+}
+
+function alertFailure(message: string): void {
+  audio.playFailure();
+  window.alert(message);
+}
+
+/** Save a baseline (reference) from a set of samples, clearing the threshold since it is no longer valid. */
+function onBaselineRecorded(samples: Sample[]): void {
+  baseline = computeBaseline(samples);
+  threshold = null;
+  storage.saveBaseline(baseline);
+  audio.playSuccess();
+  render();
+}
+
+/** Save the threshold: how far from the baseline the user leans forward before a reminder. */
+function onThresholdRecorded(samples: Sample[]): void {
+  const newThreshold = baseline && computeThreshold(samples, baseline);
+  if (!newThreshold) {
+    alertFailure(
+      "Didn't detect your head moving forward. Keep your shoulders still, push your head forward, and try again.",
+    );
+    return;
+  }
+  threshold = newThreshold;
+  storage.saveThreshold(threshold);
+  audio.playSuccess();
+  render();
+}
+
+function main(): void {
+  ui.cameraBtn.addEventListener("click", () => (camera === "active" ? turnCameraOff() : turnCameraOn()));
+  ui.baselineBtn.addEventListener("click", () => startRecording(BASELINE_DURATION_MS, onBaselineRecorded));
+  ui.thresholdBtn.addEventListener("click", () => startRecording(THRESHOLD_DURATION_MS, onThresholdRecorded));
+  render();
+}
+
+main();

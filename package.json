@@ -1,0 +1,17 @@
+{
+  "name": "posturize",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite build --watch",
+    "build": "vite build",
+    "check": "tsc"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.3.0"
+  }
+}

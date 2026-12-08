@@ -1,0 +1,400 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Manrope:wght@600;800&display=swap");
+
+:root {
+  --ink: #20342e;
+  --muted: #718078;
+  --faint: #829087;
+  --green: #2f7259;
+  --green-dark: #245c47;
+  --red: #cc665d;
+  --line: #e2e8e2;
+  color: var(--ink);
+  font-family: "DM Sans", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Elements with their own `display` would otherwise ignore the attribute. */
+[hidden] {
+  display: none !important;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  background: radial-gradient(ellipse at 87% 14%, #e2eee1cc, transparent 34rem), #f7f3ea;
+}
+
+h1,
+h2,
+.brand {
+  font-family: Manrope, sans-serif;
+}
+
+button {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid #2f725959;
+  outline-offset: 3px;
+}
+
+.page {
+  width: min(1600px, 100% - 48px);
+  margin: 0 auto;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 88px;
+  border-bottom: 1px solid #20342e14;
+  background: #f5f7f3;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 10px 10px 10px 3px;
+  color: white;
+  background: var(--green);
+  font-size: 20px;
+}
+
+.topbar-note {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.intro {
+  max-width: 640px;
+  margin: 64px 0 38px;
+
+  h1 {
+    margin: 0;
+    font-size: clamp(36px, 5vw, 56px);
+    font-weight: 600;
+    letter-spacing: -0.05em;
+    line-height: 1.12;
+  }
+
+  span {
+    color: var(--green);
+  }
+
+  p {
+    margin: 18px 0 0;
+    color: var(--muted);
+    font-size: 15px;
+  }
+}
+
+.tracker {
+  display: grid;
+  grid-template-columns: minmax(300px, 36%) minmax(0, 1fr);
+  margin-bottom: 32px;
+  overflow: hidden;
+  border: 1px solid #20342e12;
+  border-radius: 18px;
+  background: white;
+  box-shadow: 0 20px 60px #253d3214;
+}
+
+/* Camera preview */
+
+.preview-panel {
+  order: 1;
+  padding: 28px;
+  background: #fbfcfa;
+}
+
+.preview-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  color: var(--faint);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+}
+
+.camera-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #b6c1ba;
+
+  &[data-state="pending"] {
+    background: #d7a64e;
+  }
+
+  &[data-state="active"] {
+    background: #42a578;
+  }
+
+  &[data-state="error"] {
+    background: var(--red);
+  }
+}
+
+.video-frame {
+  position: relative;
+  display: grid;
+  min-height: 300px;
+  overflow: hidden;
+  place-items: center;
+  border-radius: 12px;
+  background: #edf1ec;
+}
+
+/* Mirrored, so moving left moves left on screen; the overlay matches so the dots line up. */
+video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.tracking-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(-1);
+
+  polyline {
+    fill: none;
+    stroke: #a0c83c;
+    stroke-linejoin: round;
+    stroke-width: 0.6;
+  }
+
+  circle {
+    stroke: white;
+    stroke-width: 0.3;
+  }
+
+  .ear {
+    fill: #ffc850;
+  }
+
+  .shoulder {
+    fill: #78dc5a;
+  }
+
+  .hip {
+    fill: #ffa078;
+  }
+}
+
+.posture-status {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+
+  &[data-status="within"] {
+    background: var(--green);
+  }
+
+  &[data-status="forward"] {
+    background: var(--red);
+  }
+
+  &[data-status="lost"] {
+    background: #20342ec7;
+  }
+}
+
+.preview-placeholder {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  color: var(--faint);
+  font-size: 13px;
+}
+
+.camera-icon {
+  width: 54px;
+  padding: 13px;
+  border: 1px solid #dfe7df;
+  border-radius: 17px;
+  background: #ffffffad;
+  fill: none;
+  stroke: #75917e;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+/* Controls */
+
+.controls-panel {
+  align-self: center;
+  padding: 38px 34px;
+
+  h2 {
+    margin: 0;
+    font-size: 23px;
+    font-weight: 600;
+    letter-spacing: -0.9px;
+  }
+}
+
+.eyebrow {
+  margin: 0 0 14px;
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+}
+
+.steps {
+  display: grid;
+  gap: 24px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+
+  h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+
+    &::before {
+      color: var(--green);
+      content: counter(step) ". ";
+      counter-increment: step;
+    }
+  }
+
+  p {
+    margin: 4px 0 12px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+}
+
+.button {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: white;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 150ms;
+
+  &:hover:enabled {
+    background: #f5f8f4;
+  }
+
+  &:active:enabled {
+    transform: translateY(1px);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.52;
+  }
+
+  &.primary {
+    border-color: transparent;
+    color: white;
+    background: var(--green);
+
+    &:hover:enabled {
+      background: var(--green-dark);
+    }
+  }
+}
+
+.recording {
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fafcf9;
+
+  p {
+    margin: 8px 0 0;
+    color: var(--green-dark);
+    font-size: 11px;
+    font-weight: 600;
+  }
+}
+
+.recording-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e2eae4;
+
+  span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--green), #4a9b73);
+    transition: width 120ms linear;
+  }
+}
+
+@media (max-width: 760px) {
+  .page {
+    width: calc(100% - 30px);
+  }
+
+  .tracker {
+    grid-template-columns: 1fr;
+  }
+
+  .preview-panel {
+    order: 0;
+    padding: 18px;
+  }
+
+  .controls-panel {
+    padding: 30px 28px 34px;
+  }
+
+  .intro {
+    margin: 42px 0 26px;
+  }
+
+  .video-frame {
+    min-height: 230px;
+  }
+}

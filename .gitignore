@@ -226,3 +226,7 @@ __marimo__/
 
 # Runtime posture dumps (see data/README.md)
 data/*.json
+
+# Frontend (dependencies and Vite build output)
+node_modules/
+src/posturize/static/dist/

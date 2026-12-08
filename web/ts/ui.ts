@@ -1,0 +1,113 @@
+import type { Baseline, Point, Points, PostureStatus, Threshold } from "./posture";
+import { BASELINE_DURATION_MS, THRESHOLD_DURATION_MS } from "./posture";
+
+export type CameraState = "idle" | "pending" | "active" | "error";
+
+type UiState = { camera: CameraState; recording: boolean; baseline: Baseline | null; threshold: Threshold | null };
+
+function byId<T extends Element = HTMLElement>(id: string): T {
+  const element = document.querySelector<T>(`#${id}`);
+  if (!element) throw new Error(`Missing element #${id} in the page`);
+  return element;
+}
+
+export const video = byId<HTMLVideoElement>("camera-preview");
+export const cameraBtn = byId<HTMLButtonElement>("camera-button");
+export const baselineBtn = byId<HTMLButtonElement>("baseline-button");
+export const thresholdBtn = byId<HTMLButtonElement>("threshold-button");
+
+const trackingOverlay = byId<SVGSVGElement>("tracking-overlay");
+const trackingLine = byId<SVGPolylineElement>("tracking-line");
+
+const BODY_POINTS = ["ear", "shoulder", "hip"] as const;
+const trackingDots = BODY_POINTS.map((name) => [name, byId<SVGCircleElement>(`tracking-${name}`)] as const);
+
+const statusLabel = byId("posture-status");
+const camPlaceholder = byId("preview-placeholder");
+const camIndicator = byId("camera-indicator");
+const baselineNote = byId("baseline-note");
+const thresholdNote = byId("threshold-note");
+const recordingPanel = byId("recording-panel");
+const recordingProgBar = byId("recording-progress-bar");
+const recordingCountdown = byId("recording-countdown");
+
+export function render({ camera, recording, baseline, threshold }: UiState): void {
+  const cameraOn = camera === "active";
+  camIndicator.dataset.state = camera;
+  camPlaceholder.hidden = cameraOn;
+  if (!cameraOn) {
+    drawTracking(null);
+    showStatus(null);
+  }
+
+  cameraBtn.textContent = cameraOn ? "Stop camera" : "Start camera";
+  cameraBtn.disabled = camera === "pending";
+  baselineBtn.disabled = !cameraOn || recording;
+  thresholdBtn.disabled = !cameraOn || recording || !baseline;
+
+  recordingPanel.hidden = !recording;
+
+  const needsCamera = !cameraOn && "Start your camera first.";
+  baselineBtn.textContent = baseline ? "Recalibrate baseline" : "Establish baseline";
+  baselineNote.textContent = stepNoteText(
+    needsCamera,
+    Boolean(baseline),
+    `Sit comfortably upright for ${BASELINE_DURATION_MS / 1000} seconds.`,
+  );
+  thresholdBtn.textContent = threshold ? "Recalibrate threshold" : "Set threshold";
+  thresholdNote.textContent = stepNoteText(
+    needsCamera || (!baseline && "Set your baseline first."),
+    Boolean(threshold),
+    `Lean your head forward to where you'd want a reminder, and hold for ${THRESHOLD_DURATION_MS / 1000} seconds.`,
+  );
+}
+
+/** @param missing What must happen before this step, if anything. */
+function stepNoteText(missing: string | false, saved: boolean, instructions: string): string {
+  return missing || (saved ? "Saved." : instructions);
+}
+
+/** @param points Fractions (0–1) of the video's width and height; `null` hides the overlay. */
+export function drawTracking(points: Points | null): void {
+  // SVG elements have no `hidden` property, only the attribute.
+  trackingOverlay.toggleAttribute("hidden", !points);
+  if (!points) return;
+
+  // 100 units tall, so dot and line sizes don't depend on camera resolution.
+  const width = (100 * video.videoWidth) / video.videoHeight;
+  trackingOverlay.setAttribute("viewBox", `0 0 ${width} 100`);
+
+  const toOverlayCoords = ({ x, y }: Point) => [x * width, y * 100] as const;
+
+  for (const [name, dot] of trackingDots) {
+    const [x, y] = toOverlayCoords(points[name]);
+    dot.setAttribute("cx", String(x));
+    dot.setAttribute("cy", String(y));
+  }
+
+  trackingLine.setAttribute("points", BODY_POINTS.map((name) => toOverlayCoords(points[name])).join(" "));
+}
+
+const STATUS_TEXT = {
+  within: "Within range",
+  forward: "Head forward",
+  lost: "Tracking lost: use a side view",
+} as const satisfies Record<PostureStatus, string>;
+
+/** @param status `null` hides the label. */
+export function showStatus(status: PostureStatus | null): void {
+  statusLabel.hidden = !status;
+  if (!status) return;
+
+  statusLabel.textContent = STATUS_TEXT[status];
+  statusLabel.dataset.status = status;
+}
+
+/** @param elapsedMs Time since the recording started; negative during the lead-in. */
+export function showProgress(elapsedMs: number, durationMs: number): void {
+  const secondsLeft = Math.ceil((durationMs - elapsedMs) / 1000);
+  recordingProgBar.style.width = `${Math.min(100, Math.max(0, (elapsedMs / durationMs) * 100))}%`;
+
+  if (elapsedMs < 0) recordingCountdown.textContent = `Get into position… ${Math.ceil(-elapsedMs / 1000)}`;
+  else recordingCountdown.textContent = secondsLeft > 0 ? `${secondsLeft}s remaining` : "Saving…";
+}
