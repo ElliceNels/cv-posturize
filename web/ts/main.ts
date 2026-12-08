@@ -1,5 +1,5 @@
 import * as audio from "./audio";
-import type { Sample } from "./posture";
+import type { PostureStatus, Sample } from "./posture";
 import {
   BASELINE_DURATION_MS,
   classifyPosture,
@@ -15,18 +15,22 @@ import "../css/styles.css";
 // Time to turn into position after clicking, before a recording starts counting.
 const LEAD_IN_MS = 3000;
 const RECORDING_TICK_MS = 200;
+// A new posture status must last this long before it shows, so the label doesn't flicker at the threshold.
+const STATUS_HOLD_MS = 1000;
 
 let camera: ui.CameraState = "idle";
 let baseline = storage.loadBaseline();
 let threshold = storage.loadThreshold();
 let recording: { samples: Sample[]; startsAt: number; timerId: number } | null = null;
+let shownStatus: PostureStatus | null = null;
+let pendingStatus: { status: PostureStatus | null; since: number } | null = null;
 
 const render = () => ui.render({ camera, recording: recording !== null, baseline, threshold });
 
 /** @param sample `null` when tracking is lost. */
 function onSample(sample: Sample | null): void {
   ui.drawTracking(sample?.points ?? null);
-  ui.showStatus(classifyPosture(sample?.neckAngle ?? null, baseline, threshold));
+  ui.showStatus(holdStatus(classifyPosture(sample?.neckAngle ?? null, baseline, threshold)));
   storage.sendLiveSample(sample);
   if (sample && recording && Date.now() >= recording.startsAt) recording.samples.push(sample);
 }
@@ -44,10 +48,19 @@ async function turnCameraOn(): Promise<void> {
   }
 }
 
+/** @returns The status already showing, until `status` has lasted `STATUS_HOLD_MS`. */
+function holdStatus(status: PostureStatus | null): PostureStatus | null {
+  if (status === shownStatus) pendingStatus = null;
+  else if (pendingStatus?.status !== status) pendingStatus = { status, since: Date.now() };
+  else if (Date.now() - pendingStatus.since >= STATUS_HOLD_MS) [shownStatus, pendingStatus] = [status, null];
+  return shownStatus;
+}
+
 /** @param errorMessage Shown to the user, and marks the camera as failed rather than stopped. */
 function turnCameraOff(errorMessage?: string): void {
   stopRecording();
   stopTracking(ui.video);
+  shownStatus = pendingStatus = null;
   camera = errorMessage ? "error" : "idle";
   render();
   if (errorMessage) window.alert(errorMessage);

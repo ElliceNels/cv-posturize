@@ -39,7 +39,7 @@ Open <http://localhost:5000> in a browser and choose **Start camera**.
 The browser will ask for camera permission. Camera access uses the browser's
 `getUserMedia` API and works on `localhost` for development.
 
-On first start, the browser downloads MediaPipe's `pose_landmarker_lite.task` model (about 5 MB) from Google.
+On first start, the browser downloads MediaPipe's `pose_landmarker_full.task` model (about 9 MB) from Google.
 
 ## View on a phone with Cloudflare Quick Tunnel
 
