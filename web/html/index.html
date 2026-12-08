@@ -32,8 +32,8 @@
         </div>
         <div class="video-frame">
           <video id="camera-preview" autoplay muted playsinline aria-label="Live camera feed"></video>
-          <!-- "slice" fits the overlay the same way as the video's object-fit: cover. -->
-          <svg id="tracking-overlay" class="tracking-overlay" preserveAspectRatio="xMidYMid slice" aria-hidden="true"
+          <!-- "meet" fits the overlay the same way as the video's object-fit: contain. -->
+          <svg id="tracking-overlay" class="tracking-overlay" preserveAspectRatio="xMidYMid meet" aria-hidden="true"
             hidden>
             <polyline id="tracking-line"></polyline>
             <circle id="tracking-ear" class="ear" r="1.5"></circle>

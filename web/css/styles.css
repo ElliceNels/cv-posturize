@@ -158,10 +158,11 @@ button {
   }
 }
 
+/* Fixed shape, so a portrait or landscape camera never changes the page layout. */
 .video-frame {
   position: relative;
   display: grid;
-  min-height: 300px;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
   place-items: center;
   border-radius: 12px;
@@ -169,12 +170,17 @@ button {
 }
 
 /* Mirrored, so moving left moves left on screen; the overlay matches so the dots line up. */
+/* Dark bars beside a video that doesn't fill the frame, once the camera is on. */
+.video-frame:has(.preview-placeholder[hidden]) {
+  background: #18201c;
+}
+
 video {
-  display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  min-height: inherit;
-  object-fit: cover;
+  object-fit: contain;
   transform: scaleX(-1);
 }
 
@@ -392,9 +398,5 @@ video {
 
   .intro {
     margin: 42px 0 26px;
-  }
-
-  .video-frame {
-    min-height: 230px;
   }
 }
