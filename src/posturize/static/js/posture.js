@@ -47,3 +47,15 @@ export function thresholdFrom(samples, baseline) {
 
   return { capturedAt: new Date().toISOString(), neck_angle_change: change };
 }
+
+/**
+ * @param {number | null} angle The current neck angle, or `null` when tracking is lost.
+ * @param {Baseline | null} baseline
+ * @param {Threshold | null} threshold
+ * @returns {PostureStatus | null} `null` while tracking works but there's no baseline and threshold to compare against.
+ */
+export function postureStatus(angle, baseline, threshold) {
+  if (angle === null) return "lost";
+  if (!baseline || !threshold) return null;
+  return angle - baseline.neck_angle >= threshold.neck_angle_change ? "forward" : "within";
+}

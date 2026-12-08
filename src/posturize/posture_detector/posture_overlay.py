@@ -38,7 +38,6 @@ _COLOR_EAR = (80, 200, 255)       # yellow — ear dot
 _COLOR_SHOULDER = (90, 220, 120)  # green — shoulder dot
 _COLOR_HIP = (120, 160, 255)      # red — hip dot
 _COLOR_LINE = (60, 200, 160)      # lime — lines connecting ear → shoulder → hip
-_COLOR_LOST = (100, 100, 220)     # red — "tracking lost" message
 
 
 def _ensure_model() -> Path:
@@ -194,18 +193,6 @@ def process_frame(frame_data: bytes) -> str:
 
     # Match the mirrored webcam preview in the browser (see styles.css on #camera-preview).
     frame = cv2.flip(frame, 1)
-
-    if not payload["tracking"]:
-        cv2.putText(
-            frame,
-            "Tracking lost — use a side view",
-            (16, 32),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.7,
-            _COLOR_LOST,
-            2,
-            cv2.LINE_AA,
-        )
 
     ok, encoded_overlay = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 75])
     if not ok:

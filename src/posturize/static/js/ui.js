@@ -12,6 +12,7 @@ export const baselineButton = byId("baseline-button");
 export const thresholdButton = byId("threshold-button");
 
 const overlay = byId("tracking-overlay");
+const statusLabel = byId("posture-status");
 const placeholder = byId("preview-placeholder");
 const indicator = byId("camera-indicator");
 const baselineNote = byId("baseline-note");
@@ -28,6 +29,7 @@ export function render({ camera, recording, baseline, threshold }) {
   if (!on) {
     overlay.hidden = true;
     overlay.removeAttribute("src");
+    statusLabel.hidden = true;
   }
 
   cameraButton.textContent = on ? "Stop camera" : "Start camera";
@@ -63,6 +65,21 @@ const stepNote = (missing, saved, instructions) => missing || (saved ? "Saved." 
 export function showOverlay(base64Jpeg) {
   overlay.src = `data:image/jpeg;base64,${base64Jpeg}`;
   overlay.hidden = false;
+}
+
+/** @type {Record<PostureStatus, string>} */
+const STATUS_TEXT = {
+  within: "Within range",
+  forward: "Head forward",
+  lost: "Tracking lost — use a side view",
+};
+
+/** @param {PostureStatus | null} status `null` hides the label. */
+export function showStatus(status) {
+  statusLabel.hidden = !status;
+  if (!status) return;
+  statusLabel.textContent = STATUS_TEXT[status];
+  statusLabel.dataset.status = status;
 }
 
 /**

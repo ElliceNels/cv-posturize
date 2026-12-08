@@ -1,6 +1,6 @@
 import { playCountdown, playFailure, playSuccess, preparePostureReminderAudio } from "./audio.js";
 import { isCameraOn, startCamera, stopCamera } from "./camera.js";
-import { BASELINE_DURATION_MS, baselineFrom, THRESHOLD_DURATION_MS, thresholdFrom } from "./posture.js";
+import { BASELINE_DURATION_MS, baselineFrom, postureStatus, THRESHOLD_DURATION_MS, thresholdFrom } from "./posture.js";
 import { addSample, isRecording, startRecording, stopRecording } from "./recorder.js";
 import { loadBaseline, loadThreshold, saveBaseline, saveThreshold } from "./storage.js";
 
@@ -19,6 +19,7 @@ const render = () => ui.render({ camera, recording: isRecording(), baseline, thr
 /** @param {FrameResult} result */
 function handleResult(result) {
   ui.showOverlay(result.frame_jpeg_base64);
+  ui.showStatus(postureStatus(result.tracking ? result.neck_angle : null, baseline, threshold));
   if (result.tracking) addSample({ points: result.points, neck_angle: result.neck_angle });
 }
 
