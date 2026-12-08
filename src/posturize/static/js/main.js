@@ -18,7 +18,7 @@ const render = () => ui.render({ camera, recording: isRecording(), baseline, thr
 
 /** @param {FrameResult} result */
 function handleResult(result) {
-  ui.showOverlay(result.frame_jpeg_base64);
+  ui.showTracking(result.tracking ? result.points : null);
   ui.showStatus(postureStatus(result.tracking ? result.neck_angle : null, baseline, threshold));
   if (result.tracking) addSample({ points: result.points, neck_angle: result.neck_angle });
 }

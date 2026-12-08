@@ -1,5 +1,6 @@
 const MAX_FRAME_WIDTH = 640;
-const FRAME_INTERVAL_MS = 100;
+// At most ~30 frames a second, counting the round trip.
+const FRAME_INTERVAL_MS = 33;
 
 const canvas = document.createElement("canvas");
 
@@ -25,7 +26,11 @@ export async function startCamera(element, handlers) {
   }
   video = element;
   try {
-    element.srcObject = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
+    // Without a size, browsers default to 640x480; a large ideal size gets the camera's own resolution.
+    element.srcObject = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { width: { ideal: 4096 }, height: { ideal: 4096 } },
+    });
     await element.play();
   } catch (error) {
     stopCamera();
@@ -64,13 +69,17 @@ function openSocket({ onResult, onError }) {
     onError(msg);
   };
 
+  let sentAt = 0;
+
   const sendFrame = async () => {
     if (!isCurrent() || !video) return;
     try {
       const frame = await captureFrame(video);
       if (!isCurrent()) return;
-      if (frame) ws.send(frame);
-      else frameTimer = window.setTimeout(sendFrame, FRAME_INTERVAL_MS);
+      if (frame) {
+        sentAt = performance.now();
+        ws.send(frame);
+      } else frameTimer = window.setTimeout(sendFrame, FRAME_INTERVAL_MS);
     } catch (error) {
       fail(`Could not send camera frames to the server: ${error instanceof Error ? error.message : "Unknown error"}`);
     }
@@ -88,7 +97,7 @@ function openSocket({ onResult, onError }) {
     }
 
     onResult(result);
-    frameTimer = window.setTimeout(sendFrame, FRAME_INTERVAL_MS);
+    frameTimer = window.setTimeout(sendFrame, FRAME_INTERVAL_MS - (performance.now() - sentAt));
   });
 
   ws.addEventListener("close", () => {

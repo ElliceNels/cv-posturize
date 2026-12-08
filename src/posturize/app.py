@@ -48,16 +48,6 @@ def save_calibration(kind: CalibrationKind) -> ResponseReturnValue:
     return "", 204
 
 
-def _write_latest_tracking(response_json: str) -> None:
-    payload = json.loads(response_json)
-    payload.pop("frame_jpeg_base64", None)
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    (DATA_DIR / "latest_tracking.json").write_text(
-        json.dumps(payload, indent=2),
-        encoding="utf-8",
-    )
-
-
 @sock.route("/ws/frames")
 def receive_frames(ws):
     while True:
@@ -75,10 +65,8 @@ def receive_frames(ws):
             ws.close()
             return
 
-        try:
-            _write_latest_tracking(response)
-        except json.JSONDecodeError:
-            app.logger.warning("Could not write tracking JSON to data/latest_tracking.json.")
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        (DATA_DIR / "latest_tracking.json").write_text(response, encoding="utf-8")
 
         del frame_data
         ws.send(response)

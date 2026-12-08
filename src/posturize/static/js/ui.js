@@ -12,6 +12,10 @@ export const baselineButton = byId("baseline-button");
 export const thresholdButton = byId("threshold-button");
 
 const overlay = byId("tracking-overlay");
+const trackingLine = byId("tracking-line");
+/** @type {(keyof Points)[]} */
+const TRACKED = ["ear", "shoulder", "hip"];
+const trackingDots = TRACKED.map((name) => byId(`tracking-${name}`));
 const statusLabel = byId("posture-status");
 const placeholder = byId("preview-placeholder");
 const indicator = byId("camera-indicator");
@@ -27,9 +31,8 @@ export function render({ camera, recording, baseline, threshold }) {
   indicator.dataset.state = camera;
   placeholder.hidden = on;
   if (!on) {
-    overlay.hidden = true;
-    overlay.removeAttribute("src");
-    statusLabel.hidden = true;
+    showTracking(null);
+    showStatus(null);
   }
 
   cameraButton.textContent = on ? "Stop camera" : "Start camera";
@@ -61,10 +64,22 @@ export function render({ camera, recording, baseline, threshold }) {
  */
 const stepNote = (missing, saved, instructions) => missing || (saved ? "Saved." : instructions);
 
-/** @param {string} base64Jpeg */
-export function showOverlay(base64Jpeg) {
-  overlay.src = `data:image/jpeg;base64,${base64Jpeg}`;
-  overlay.hidden = false;
+/** @param {Points | null} points Fractions (0–1) of the video's width and height; `null` hides the overlay. */
+export function showTracking(points) {
+  // SVG elements have no `hidden` property, only the attribute.
+  overlay.toggleAttribute("hidden", !points);
+  if (!points) return;
+
+  // 100 units tall, so dot and line sizes don't depend on the camera's resolution.
+  const width = (100 * video.videoWidth) / video.videoHeight;
+  overlay.setAttribute("viewBox", `0 0 ${width} 100`);
+
+  const coords = TRACKED.map((name) => [points[name].x * width, points[name].y * 100]);
+  coords.forEach(([x, y], i) => {
+    trackingDots[i].setAttribute("cx", String(x));
+    trackingDots[i].setAttribute("cy", String(y));
+  });
+  trackingLine.setAttribute("points", coords.join(" "));
 }
 
 /** @type {Record<PostureStatus, string>} */

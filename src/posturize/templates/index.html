@@ -33,7 +33,13 @@
           </div>
           <div class="video-frame">
             <video id="camera-preview" autoplay muted playsinline aria-label="Live camera feed"></video>
-            <img id="tracking-overlay" class="tracking-overlay" alt="" hidden>
+            <!-- "slice" fits the overlay the same way as the video's object-fit: cover. -->
+            <svg id="tracking-overlay" class="tracking-overlay" preserveAspectRatio="xMidYMid slice" aria-hidden="true" hidden>
+              <polyline id="tracking-line"></polyline>
+              <circle id="tracking-ear" r="1.5"></circle>
+              <circle id="tracking-shoulder" r="1.5"></circle>
+              <circle id="tracking-hip" r="1.5"></circle>
+            </svg>
             <p id="posture-status" class="posture-status" role="status" hidden></p>
             <div id="preview-placeholder" class="preview-placeholder">
               <span class="camera-icon" aria-hidden="true">

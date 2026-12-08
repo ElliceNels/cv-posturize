@@ -188,15 +188,39 @@ video {
   transform: scaleX(-1);
 }
 
+/* Mirrored like the video, so the dots line up with it. */
 .tracking-overlay {
   position: absolute;
   inset: 0;
   z-index: 1;
-  display: block;
   width: 100%;
   height: 100%;
-  min-height: 300px;
-  object-fit: cover;
+  pointer-events: none;
+  transform: scaleX(-1);
+}
+
+#tracking-line {
+  fill: none;
+  stroke: #a0c83c;
+  stroke-linejoin: round;
+  stroke-width: 0.6;
+}
+
+.tracking-overlay circle {
+  stroke: #fff;
+  stroke-width: 0.3;
+}
+
+#tracking-ear {
+  fill: #ffc850;
+}
+
+#tracking-shoulder {
+  fill: #78dc5a;
+}
+
+#tracking-hip {
+  fill: #ffa078;
 }
 
 .tracking-overlay[hidden] {

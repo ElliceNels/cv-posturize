@@ -1,4 +1,3 @@
-import base64
 import json
 import math
 import urllib.request
@@ -9,7 +8,6 @@ import cv2
 import mediapipe as mp
 import numpy as np
 from mediapipe.tasks.python import vision
-from numpy.typing import NDArray
 from platformdirs import user_cache_path
 
 _MODEL_DIR = user_cache_path("posturize", appauthor=False)
@@ -33,11 +31,6 @@ _video_timestamp_ms = 0
 
 # Ignore landmarks with visibility/presence below this (0 = hidden, 1 = confident).
 _MIN_VISIBILITY = 0.5
-# BGR tuples for cv2 drawing on the camera frame.
-_COLOR_EAR = (80, 200, 255)       # yellow — ear dot
-_COLOR_SHOULDER = (90, 220, 120)  # green — shoulder dot
-_COLOR_HIP = (120, 160, 255)      # red — hip dot
-_COLOR_LINE = (60, 200, 160)      # lime — lines connecting ear → shoulder → hip
 
 
 def _ensure_model() -> Path:
@@ -128,31 +121,6 @@ def _side_points(landmarks: list[Any], width: int, height: int) -> dict[str, Any
     }
 
 
-def _draw_tracking(frame: NDArray[np.uint8], points: dict[str, dict[str, float]]) -> None:
-    """
-    This function draws the tracking points on the frame.
-    """
-    height, width = frame.shape[:2]
-
-    def to_px(point: dict[str, float]) -> tuple[int, int]:
-        return int(point["x"] * width), int(point["y"] * height)
-
-    ear_px = to_px(points["ear"])
-    shoulder_px = to_px(points["shoulder"])
-    hip_px = to_px(points["hip"])
-
-    cv2.line(frame, ear_px, shoulder_px, _COLOR_LINE, 3, cv2.LINE_AA)
-    cv2.line(frame, shoulder_px, hip_px, _COLOR_LINE, 3, cv2.LINE_AA)
-
-    for center, color in (
-        (ear_px, _COLOR_EAR),
-        (shoulder_px, _COLOR_SHOULDER),
-        (hip_px, _COLOR_HIP),
-    ):
-        cv2.circle(frame, center, 7, color, -1, cv2.LINE_AA)
-        cv2.circle(frame, center, 9, (255, 255, 255), 1, cv2.LINE_AA)
-
-
 def process_frame(frame_data: bytes) -> str:
     """
     This function processes the frame data and returns the payload.
@@ -180,7 +148,6 @@ def process_frame(frame_data: bytes) -> str:
     if result.pose_landmarks:
         points = _side_points(result.pose_landmarks[0], width, height)
         if points is not None:
-            _draw_tracking(frame, points)
             payload = {
                 "tracking": True,
                 "points": {
@@ -191,12 +158,4 @@ def process_frame(frame_data: bytes) -> str:
                 "neck_angle": points["neck_angle"],
             }
 
-    # Match the mirrored webcam preview in the browser (see styles.css on #camera-preview).
-    frame = cv2.flip(frame, 1)
-
-    ok, encoded_overlay = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 75])
-    if not ok:
-        raise ValueError("Processed frame could not be encoded as JPEG.")
-
-    payload["frame_jpeg_base64"] = base64.b64encode(encoded_overlay.tobytes()).decode("ascii")
     return json.dumps(payload)

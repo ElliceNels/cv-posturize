@@ -76,13 +76,13 @@ When you start the camera:
 
 1. The browser captures a frame, scales it to at most 640 pixels wide, and
    encodes it as a JPEG.
-2. It sends the JPEG through one open WebSocket to Flask, at up to about 10
+2. It sends the JPEG through one open WebSocket to Flask, at up to about 30
    frames per second. It waits for Flask's acknowledgement before sending
    another frame, preventing a backlog.
 3. Flask passes the bytes to
    [`posture_overlay.py`](./src/posturize/posture_detector/posture_overlay.py).
-   MediaPipe tracks the ear, shoulder, and hip (side view), draws an overlay, and
-   returns JSON with tracking readings plus a JPEG for the preview.
+   MediaPipe tracks the ear, shoulder, and hip (side view) and returns JSON with
+   the tracking readings. The browser draws them over the live video.
 4. **Establish baseline** averages those readings for 15 seconds and stores them
    in the browser's `localStorage` under `posturize.postureBaseline.v1`.
 
