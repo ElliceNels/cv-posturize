@@ -6,13 +6,12 @@ import "./camera-page.css";
 
 const video = document.querySelector<HTMLVideoElement>("#camera-preview")!;
 const switchBtn = document.querySelector<HTMLButtonElement>("#switch-camera")!;
-const reconnectBtn = document.querySelector<HTMLButtonElement>("#reconnect")!;
 const statusLabel = document.querySelector<HTMLElement>("#camera-status")!;
 
 const STATUS_TEXT = {
-  connecting: "Connecting to your laptop…",
+  waiting: "Waiting for your laptop…",
   streaming: "Streaming to your laptop",
-  disconnected: "Disconnected from your laptop",
+  disconnected: "Disconnected from your laptop. Reload to reconnect.",
 } as const satisfies Record<PhoneState, string>;
 
 const showStatus = (text: string) => void (statusLabel.textContent = text);
@@ -23,7 +22,8 @@ let facing: "user" | "environment" = "environment";
 
 /** Open the camera facing `facing`, and show it. */
 async function previewCamera(): Promise<MediaStream> {
-  const stream = await openCamera(facing);
+  // 720p is plenty for pose tracking, and fewer pixels stay sharper when moving.
+  const stream = await openCamera(facing, 1280);
   video.srcObject = stream;
   // Mirror the front camera, as phones do, so moving left moves left on screen.
   video.classList.toggle("mirrored", facing === "user");
@@ -36,12 +36,8 @@ async function main(): Promise<void> {
 
   try {
     let stream = await previewCamera();
-    const laptop = sendStream(pairingId, stream, (state) => {
-      showStatus(STATUS_TEXT[state]);
-      reconnectBtn.hidden = state !== "disconnected";
-    });
+    sendStream(pairingId, video, (state) => showStatus(STATUS_TEXT[state]), showError);
 
-    reconnectBtn.addEventListener("click", laptop.reconnect);
     switchBtn.hidden = false;
     switchBtn.addEventListener("click", async () => {
       switchBtn.disabled = true;
@@ -50,7 +46,6 @@ async function main(): Promise<void> {
       facing = facing === "user" ? "environment" : "user";
       try {
         stream = await previewCamera();
-        laptop.setStream(stream);
       } catch (error) {
         showError(error);
       }

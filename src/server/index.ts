@@ -1,9 +1,10 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import type { Server } from "node:http";
+import type { IncomingMessage, Server } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
+import type { WebSocket } from "ws";
 import { WebSocketServer } from "ws";
 // Node runs TypeScript directly, so it needs the real file name.
 import { certificateFor, lanAddress } from "./lan.ts";
@@ -13,6 +14,7 @@ const PORT = Number(process.env.PORT ?? 5000);
 const HTTPS_PORT = Number(process.env.HTTPS_PORT ?? 5443);
 const DATA_DIR = new URL("../../data/", import.meta.url);
 const MAX_SAMPLE_BYTES = 4096;
+const MAX_VIDEO_FRAME_BYTES = 1024 * 1024;
 
 type CalibrationKind = "baseline" | "threshold";
 
@@ -54,20 +56,71 @@ const cameraPageApp = new Hono()
   .use("/img/*", pages)
   .all("*", (c) => c.redirect("/camera.html"));
 
+// Each live sample from the page goes to data/latest_tracking.json.
+const trackingSockets = new WebSocketServer({ noServer: true, maxPayload: MAX_SAMPLE_BYTES });
+trackingSockets.on("connection", (socket) => {
+  socket.on("message", (sample) => saveData("latest_tracking.json", sample.toString()));
+});
+
+type Role = "app" | "camera";
+
+/** The app page and phone camera page of each pairing id. */
+const pairs = new Map<string, Partial<Record<Role, WebSocket>>>();
+
+// Relays messages between the two pages of a pair (the phone's video included), and tells each when the other joins
+// or leaves.
+const pairSockets = new WebSocketServer({ noServer: true, maxPayload: MAX_VIDEO_FRAME_BYTES });
+pairSockets.on("connection", (socket, request: IncomingMessage) => {
+  const params = new URL(request.url ?? "", "http://localhost").searchParams;
+  const id = params.get("id");
+  const role = params.get("role");
+  if (!id || (role !== "app" && role !== "camera")) return socket.close(1008, "Invalid pairing.");
+
+  const otherRole: Role = role === "app" ? "camera" : "app";
+  const pair = pairs.get(id) ?? {};
+  pairs.set(id, pair);
+  // A newer page, such as after a reload, replaces the old one.
+  pair[role]?.close();
+  pair[role] = socket;
+
+  const joined = JSON.stringify({ type: "joined" });
+  if (pair[otherRole]) for (const page of [socket, pair[otherRole]]) page.send(joined);
+
+  socket.on("message", (data, isBinary) => pair[otherRole]?.send(data, { binary: isBinary }));
+  socket.on("close", () => {
+    if (pair[role] !== socket) return; // Replaced.
+    delete pair[role];
+    if (pair[otherRole]) pair[otherRole].send(JSON.stringify({ type: "left" }));
+    else pairs.delete(id);
+  });
+});
+
+/** Accept WebSocket connections on `server`, at the paths `routes` maps to their handlers. */
+function acceptSockets(server: Server, routes: Map<string, WebSocketServer>): void {
+  server.on("upgrade", (request, socket, head) => {
+    const sockets = routes.get(new URL(request.url ?? "", "http://localhost").pathname);
+    if (!sockets) return socket.destroy();
+    sockets.handleUpgrade(request, socket, head, (ws) => sockets.emit("connection", ws, request));
+  });
+}
+
 mkdirSync(DATA_DIR, { recursive: true });
 // A plain HTTP server, since no HTTP/2 options are given.
 const server = serve({ fetch: app.fetch, port: PORT }, ({ port }) =>
   console.log(`posturize: http://localhost:${port}`),
 ) as Server;
-
-// Each live sample from the page goes to data/latest_tracking.json.
-new WebSocketServer({ server, path: "/ws/tracking", maxPayload: MAX_SAMPLE_BYTES }).on("connection", (socket) => {
-  socket.on("message", (sample) => saveData("latest_tracking.json", sample.toString()));
-});
+acceptSockets(
+  server,
+  new Map([
+    ["/ws/tracking", trackingSockets],
+    ["/ws/pair", pairSockets],
+  ]),
+);
 
 if (lanIp) {
   const options = { createServer: createHttpsServer, serverOptions: await certificateFor(lanIp) };
-  serve({ fetch: cameraPageApp.fetch, port: HTTPS_PORT, ...options }, ({ port }) =>
+  const phoneServer = serve({ fetch: cameraPageApp.fetch, port: HTTPS_PORT, ...options }, ({ port }) =>
     console.log(`phone camera: https://${lanIp}:${port}`),
-  );
+  ) as Server;
+  acceptSockets(phoneServer, new Map([["/ws/pair", pairSockets]]));
 }

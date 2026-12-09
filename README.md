@@ -13,57 +13,47 @@ A small TypeScript CV app that nags you to sit up straight.
 
 ## Run locally
 
-With [Node.js](https://nodejs.org) 22.18 or newer, from the repository root:
+With [Node.js](https://nodejs.org) 22.18+:
 
 ```sh
 npm install
 npm start
 ```
 
-This builds and serves the page at <http://localhost:5000>. Open it and choose **Start camera**. The browser asks for
-camera permission. Set `PORT` to use another port.
+Open <http://localhost:5000> and choose **Start camera** (set `PORT` for another port). The first start downloads
+MediaPipe's pose model (about 9 MB).
 
-On first start, the browser downloads MediaPipe's `pose_landmarker_full.task` model (about 9 MB) from Google.
-
-While developing, run `npm run dev` (Vite + the server), then open the address Vite prints: the page reloads on every
-change. `npm run check` type-checks everything.
+For development, `npm run dev` serves with live reload; `npm run check` type-checks.
 
 ## Use your phone as the camera
 
-A phone propped up beside you is better at getting a side view than a laptop webcam. With the phone and laptop on the
-same network:
+A phone propped beside you gets a better side view. With the phone and laptop on the same network:
 
-1. Run `npm start`.
-2. Open <http://localhost:5000> on the laptop; scan the QR code in the camera preview with your phone.
-3. The first time on each network, the phone warns that the connection isn't private, because the app makes its own
-   certificate. Choose **Advanced**, then **Proceed**. Phones only allow camera access over HTTPS, hence the
-   certificate.
-4. Allow camera access. The laptop starts tracking as soon as the phone connects.
+1. Scan the QR code in the laptop's camera preview.
+2. The first time on each network, the phone warns that the connection isn't private (the app makes its own HTTPS
+   certificate, which phones need for camera access): choose **Advanced**, then **Proceed**.
+3. Allow camera access. The laptop starts tracking as soon as the phone connects.
 
-The phone's page shows only its camera, with a button to switch between front and back; it has no way into the app. The
-video goes from the phone to the laptop over WebRTC. [PeerJS](https://peerjs.com)'s free public server introduces the
-two devices. The network must let devices reach each other directly; some university Wi-Fi (such as eduroam) doesn't
-(use a phone hotspot or alternative network in this case).
+The phone's page shows only its camera; it has no way into the app. The phone compresses the video with the browser's
+built-in H.264 encoder ([WebCodecs](https://developer.mozilla.org/docs/Web/API/WebCodecs_API)), and the laptop's server
+relays it over a WebSocket, so it works on any network where the phone can open the page (including eduroam).
 
-Alternatively, open the app through a
+For a trusted HTTPS address with no warning, open the app through a
 [Cloudflare Quick Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/)
-(`cloudflared tunnel --url http://localhost:5000`) for a trusted HTTPS address with no warning. The QR code then points
-at the tunnel.
+(`cloudflared tunnel --url http://localhost:5000`); the QR code then points at the tunnel.
 
-## Frame processing
+## How it works
 
-Pose tracking runs in the laptop's browser, so video never reaches the server:
+Pose tracking runs in the laptop's browser:
 
-1. [`tracker.ts`](./src/client/tracker.ts) runs MediaPipe's pose landmarker (WebAssembly, on the GPU) on every camera
-   frame.
-2. It picks the ear, shoulder, and hip on the side facing the camera, and measures the neck angle from them.
-3. The page draws those points over the live video and compares the angle with your baseline and threshold.
-4. **Establish baseline** averages the readings for 5 seconds and stores them in the browser's `localStorage` under
-   `posturize.postureBaseline.v1`.
+1. [`tracker.ts`](./src/client/tracker.ts) runs MediaPipe's pose landmarker on every frame.
+2. It picks the ear, shoulder, and hip facing the camera, and measures the neck angle.
+3. The page draws those points over the video and compares the angle with your baseline and threshold.
+4. **Establish baseline** averages 5 seconds of readings and saves them in `localStorage`
+   (`posturize.postureBaseline.v1`).
 
-The browser also sends each reading (a few hundred bytes) to the [server](./src/server/index.ts) over a WebSocket. JSON
-copies are written under [`data/`](./data/) while the server is running: `latest_tracking.json` (live metrics) and
-`posture_baseline.json` (after baseline). See [`data/README.md`](./data/README.md).
+The [server](./src/server/index.ts) keeps JSON copies of the readings and calibration in [`data/`](./data/) (see
+[`data/README.md`](./data/README.md)).
 
 ## Credits
 

@@ -1,21 +1,34 @@
-// Streams a phone's camera to the app page over WebRTC, with PeerJS. Its free public server introduces the two pages;
-// the video then goes straight between them, so the network must let devices reach each other.
+// Streams a phone's camera to the app page through this app's server. The phone compresses the video with the
+// browser's built-in H.264 encoder (WebCodecs), as WebRTC does; the server relays it over WebSockets, which work on
+// any network that can load the page.
 
-import type { MediaConnection, PeerOptions } from "peerjs";
-import Peer from "peerjs";
+/**
+ * Text messages on a pair socket; each encoded frame goes as a binary message of its own. The server says when the
+ * other page joins or leaves, and the phone announces each keyframe.
+ */
+type Message = { type: "joined" | "left" | "keyframe" };
 
-// Pairing ids share PeerJS's server with other apps.
-const ID_PREFIX = "posturize-";
+// H.264 baseline, which phones encode in hardware; level 5.1 allows any phone camera size.
+const CODEC = "avc1.420033";
 
-// Google's STUN server tells each device its public address. Replaces PeerJS's default, which also lists relay servers
-// that no longer exist.
-const PEER_OPTIONS: PeerOptions = { config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] } };
+const ENCODER_OPTIONS = {
+  codec: CODEC,
+  bitrate: 4_000_000, // Plenty for 720p, so movement stays sharp.
+  framerate: 30,
+  latencyMode: "realtime",
+  // In this form, H.264 carries its own decoder setup, so the app page needs only the codec name.
+  avc: { format: "annexb" },
+} as const;
 
-/** Close `call` when the other device drops out without hanging up (a closed tab, lost Wi-Fi), which PeerJS misses. */
-function closeWhenDropped(call: MediaConnection): void {
-  call.on("iceStateChanged", (state) => {
-    if (state === "disconnected" || state === "failed") call.close();
-  });
+// While more than this is still waiting to go out, new frames are skipped, so a slow network lowers the frame rate
+// instead of adding delay.
+const MAX_UNSENT_BYTES = 64 * 1024;
+
+function pairSocket(id: string, role: "app" | "camera"): WebSocket {
+  // ws:// for an http:// page, wss:// for https://.
+  const socket = new WebSocket(`${location.origin.replace(/^http/, "ws")}/ws/pair?id=${id}&role=${role}`);
+  socket.binaryType = "arraybuffer";
+  return socket;
 }
 
 /**
@@ -35,85 +48,134 @@ export async function cameraPageUrl(id: string): Promise<string | null> {
 }
 
 /**
- * For the app page: receive the camera of a phone that opens the camera page with this `id`.
+ * For the app page: show the camera of a phone that opens the camera page with this `id`. It starts as soon as the
+ * phone connects.
  *
- * @param onStream Gets the phone's camera each time it connects.
- * @param onEnd Called when the phone disconnects.
+ * @param onStream Gets the phone's video when it connects.
+ * @param onEnd Called when the phone's video stops while showing: the phone left, or the server stopped.
+ * @returns `stream`, for the phone's video again after stopping it, or `null` when no phone is connected.
  */
 export function receiveStream(
   id: string,
   onStream: (stream: MediaStream) => void,
   onEnd: () => void,
-): { hangUp(): void; close(): void } {
-  let call: MediaConnection | null = null;
+): { stream(): MediaStream | null } {
+  const socket = pairSocket(id, "app");
+  // Drawing the decoded frames here turns them back into a video stream.
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d")!;
+  let decoder: VideoDecoder | null = null;
+  let stream: MediaStream | null = null;
+  let keyframeNext = false;
+  let frameCount = 0;
 
-  const peer = new Peer(ID_PREFIX + id, PEER_OPTIONS);
-  peer.on("call", (incoming) => {
-    call?.close();
-    call = incoming;
-    incoming.answer();
-    closeWhenDropped(incoming);
-    // PeerJS can report the same stream twice.
-    incoming.once("stream", onStream);
-    incoming.on("close", () => {
-      if (call !== incoming) return; // Replaced, or hung up from here.
-      call = null;
-      onEnd();
-    });
-  });
+  const newStream = () => (stream = canvas.captureStream());
 
-  return {
-    hangUp() {
-      const current = call;
-      call = null;
-      current?.close();
-    },
-    /** Hang up, and stop taking calls. */
-    close() {
-      this.hangUp();
-      peer.destroy();
-    },
+  function showFrame(frame: VideoFrame): void {
+    if (canvas.width !== frame.displayWidth || canvas.height !== frame.displayHeight) {
+      canvas.width = frame.displayWidth;
+      canvas.height = frame.displayHeight;
+    }
+    context.drawImage(frame, 0, 0);
+    frame.close();
+    if (!stream) onStream(newStream());
+  }
+
+  function decode(data: ArrayBuffer): void {
+    // A decoder can only start from a keyframe.
+    if (keyframeNext && !decoder) {
+      decoder = new VideoDecoder({ output: showFrame, error: end });
+      decoder.configure({ codec: CODEC, optimizeForLatency: true });
+    }
+    decoder?.decode(new EncodedVideoChunk({ type: keyframeNext ? "key" : "delta", timestamp: frameCount++, data }));
+    keyframeNext = false;
+  }
+
+  function end(): void {
+    if (decoder?.state !== "closed") decoder?.close();
+    decoder = null;
+    if (stream?.active) onEnd();
+    stream = null;
+  }
+
+  socket.onmessage = ({ data }: MessageEvent<string | ArrayBuffer>) => {
+    if (typeof data !== "string") return decode(data);
+    const { type } = JSON.parse(data) as Message;
+    if (type === "keyframe") keyframeNext = true;
+    else if (type === "left") end();
   };
+  socket.onclose = end; // The server stopped.
+
+  return { stream: () => (decoder ? newStream() : null) };
 }
 
-export type PhoneState = "connecting" | "streaming" | "disconnected";
+export type PhoneState = "waiting" | "streaming" | "disconnected";
 
-/**
- * For the phone: stream `stream` to the app page paired by `id`.
- *
- * @returns `reconnect`, and `setStream` to switch cameras without reconnecting.
- */
+/** @returns `null` while `video` has no frame to read, such as while switching cameras. */
+function readFrame(video: HTMLVideoElement): VideoFrame | null {
+  try {
+    return new VideoFrame(video, { timestamp: performance.now() * 1000 });
+  } catch {
+    return null;
+  }
+}
+
+/** For the phone: stream what `video` shows to the app page paired by `id`, while that page is open. */
 export function sendStream(
   id: string,
-  stream: MediaStream,
+  video: HTMLVideoElement,
   onChange: (state: PhoneState) => void,
-): { reconnect(): void; setStream(stream: MediaStream): void } {
-  const peer = new Peer(PEER_OPTIONS);
-  let current = stream;
-  let call: MediaConnection | null = null;
+  onError: (error: Error) => void,
+): void {
+  const socket = pairSocket(id, "camera");
+  let streaming = false;
+  let keyframeDue = false;
+  let width = 0;
+  let height = 0;
 
-  const connect = () => {
-    call?.close();
-    onChange("connecting");
-    const outgoing = (call = peer.call(ID_PREFIX + id, current));
-    closeWhenDropped(outgoing);
-    outgoing.on("iceStateChanged", (state) => {
-      if (state === "connected") onChange("streaming");
-    });
-    outgoing.on("close", () => {
-      if (call === outgoing) onChange("disconnected");
-    });
-  };
-  peer.on("open", connect);
-  // Most often "peer-unavailable": the laptop's page was closed or reloaded.
-  peer.on("error", () => onChange("disconnected"));
-
-  return {
-    reconnect: connect,
-    setStream(next) {
-      current = next;
-      const [track] = next.getVideoTracks();
-      for (const sender of call?.peerConnection.getSenders() ?? []) void sender.replaceTrack(track ?? null);
+  const encoder = new VideoEncoder({
+    output(chunk) {
+      if (chunk.type === "key") socket.send(JSON.stringify({ type: "keyframe" } satisfies Message));
+      const data = new Uint8Array(chunk.byteLength);
+      chunk.copyTo(data);
+      socket.send(data);
     },
+    error(error) {
+      streaming = false;
+      socket.onclose = null;
+      socket.close();
+      onError(new Error(`Couldn't encode the video (${error.message}).`));
+    },
+  });
+
+  function encode(): void {
+    if (socket.bufferedAmount > MAX_UNSENT_BYTES || encoder.encodeQueueSize > 1) return;
+    const frame = readFrame(video);
+    if (!frame) return;
+    // On the first frame, and again when switching cameras changes the size. Starts with a keyframe.
+    if (frame.displayWidth !== width || frame.displayHeight !== height) {
+      ({ displayWidth: width, displayHeight: height } = frame);
+      encoder.configure({ ...ENCODER_OPTIONS, width, height });
+    }
+    encoder.encode(frame, { keyFrame: keyframeDue });
+    keyframeDue = false;
+    frame.close();
+  }
+
+  // Reads whatever `video` shows, so switching cameras needs nothing here.
+  const onFrame = () => {
+    video.requestVideoFrameCallback(onFrame);
+    if (streaming) encode();
+  };
+  video.requestVideoFrameCallback(onFrame);
+
+  onChange("waiting");
+  socket.onmessage = ({ data }: MessageEvent<string>) => {
+    streaming = keyframeDue = (JSON.parse(data) as Message).type === "joined";
+    onChange(streaming ? "streaming" : "waiting");
+  };
+  socket.onclose = () => {
+    streaming = false;
+    onChange("disconnected");
   };
 }

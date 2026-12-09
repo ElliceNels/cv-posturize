@@ -9,17 +9,18 @@ declare global {
  * Open this device's camera.
  *
  * @param facingMode The phone camera to prefer; laptops ignore it.
+ * @param maxSide The longest side to ask for, in pixels.
  * @throws {Error} with a user-facing message when the camera can't start.
  */
-export async function openCamera(facingMode?: "user" | "environment"): Promise<MediaStream> {
+export async function openCamera(facingMode?: "user" | "environment", maxSide = 1920): Promise<MediaStream> {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new Error("Camera access requires a supported browser and a secure connection (HTTPS or localhost).");
   }
   try {
-    // Without a size, browsers default to 640x480. A square ideal suits landscape and portrait cameras alike, up to
-    // 1080p; "none" stops Chrome cropping the picture to that square, as it does on phones.
+    // Without a size, browsers default to 640x480. A square ideal suits landscape and portrait cameras alike; "none"
+    // stops Chrome cropping the picture to that square, as it does on phones.
     return await navigator.mediaDevices.getUserMedia({
-      video: { width: { ideal: 1920 }, height: { ideal: 1920 }, resizeMode: "none", facingMode },
+      video: { width: { ideal: maxSide }, height: { ideal: maxSide }, resizeMode: "none", facingMode },
     });
   } catch (error) {
     throw new Error(camErrMsg(error));

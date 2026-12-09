@@ -26,7 +26,8 @@ let pendingStatus: { status: PostureStatus | null; since: number } | null = null
 /** When the head went forward, or the reminder last beeped; `null` while not forward. */
 let forwardSince: number | null = null;
 
-const pairingId = crypto.randomUUID();
+// Kept across reloads, so a paired phone reconnects by itself.
+const pairingId: string = (sessionStorage.pairingId ??= crypto.randomUUID());
 
 // When a phone scans the QR code, its camera replaces this device's.
 const phone = receiveStream(pairingId, startCamera, () => stopCamera());
@@ -78,7 +79,6 @@ function remindIfForward(status: PostureStatus | null): void {
 /** @param errorMessage Shown to the user, and marks the camera as failed rather than stopped. */
 function stopCamera(errorMessage?: string): void {
   stopRecording();
-  phone.hangUp();
   stopTracking(ui.video);
   shownStatus = pendingStatus = forwardSince = null;
   camera = errorMessage ? "error" : "idle";
@@ -148,16 +148,13 @@ function onThresholdRecorded(samples: Sample[]): void {
 }
 
 function main(): void {
-  // Stopping the server ends the session, the phone's stream included.
-  storage.onServerLost(() => {
-    stopCamera();
-    phone.close();
-  });
-
   // Browsers only allow sound after a user action, and the camera may start from the phone instead of a click.
   document.addEventListener("click", audio.enableAudio);
   void cameraPageUrl(pairingId).then(ui.showPhoneLink);
-  ui.cameraBtn.addEventListener("click", () => (camera === "active" ? stopCamera() : startCamera(openCamera())));
+  // The paired phone's camera if there is one, otherwise this device's.
+  ui.cameraBtn.addEventListener("click", () =>
+    camera === "active" ? stopCamera() : startCamera(phone.stream() ?? openCamera()),
+  );
   ui.baselineBtn.addEventListener("click", () => startRecording(BASELINE_DURATION_MS, onBaselineRecorded));
   ui.thresholdBtn.addEventListener("click", () => startRecording(THRESHOLD_DURATION_MS, onThresholdRecorded));
   render();
