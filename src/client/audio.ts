@@ -1,6 +1,6 @@
 let ctx: AudioContext | null = null;
 
-/** Browsers only allow sound after a user action, so call this from a click (Start camera). */
+/** Browsers only allow sound after a user action, so call this from a click. */
 export function enableAudio(): void {
   ctx ??= new AudioContext();
   void ctx.resume();
@@ -8,7 +8,7 @@ export function enableAudio(): void {
 
 export const playPostureReminder = (): void => playTone(1448, 1, { gain: 1.5 });
 
-/** Play a beep `delay` seconds from now. Silent until Start camera has enabled audio. */
+/** Play a beep `delay` seconds from now. Silent until a click has enabled audio. */
 function playTone(frequency: number, seconds: number, { delay = 0, gain = 0.5 } = {}): void {
   if (ctx?.state !== "running") return;
 

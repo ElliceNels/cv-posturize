@@ -1,4 +1,5 @@
 import * as audio from "./audio";
+import { openCamera } from "./camera";
 import {
   BASELINE_DURATION_MS,
   LEAD_IN_MS,
@@ -7,6 +8,7 @@ import {
   STATUS_HOLD_MS,
   THRESHOLD_DURATION_MS,
 } from "./config";
+import { cameraPageUrl, receiveStream } from "./pairing";
 import type { PostureStatus, Sample } from "./posture";
 import { classifyPosture, computeBaseline, computeThreshold } from "./posture";
 import * as storage from "./storage";
@@ -20,8 +22,14 @@ let threshold = storage.loadThreshold();
 let recording: { samples: Sample[]; startsAt: number; timerId: number } | null = null;
 let shownStatus: PostureStatus | null = null;
 let pendingStatus: { status: PostureStatus | null; since: number } | null = null;
+
 /** When the head went forward, or the reminder last beeped; `null` while not forward. */
 let forwardSince: number | null = null;
+
+const pairingId = crypto.randomUUID();
+
+// When a phone scans the QR code, its camera replaces this device's.
+const phone = receiveStream(pairingId, startCamera, () => stopCamera());
 
 const render = () => ui.render({ camera, recording: recording !== null, baseline, threshold });
 
@@ -35,16 +43,17 @@ function onSample(sample: Sample | null): void {
   if (sample && recording && Date.now() >= recording.startsAt) recording.samples.push(sample);
 }
 
-async function turnCameraOn(): Promise<void> {
-  audio.enableAudio();
+async function startCamera(stream: MediaStream | Promise<MediaStream>): Promise<void> {
   camera = "pending";
   render();
   try {
-    await startTracking(ui.video, onSample);
+    const started = await stream;
+    await startTracking(ui.video, started, onSample);
+    if (ui.video.srcObject !== started) return; // Stopped, or replaced by another camera, while starting.
     camera = "active";
     render();
   } catch (error) {
-    turnCameraOff(error instanceof Error ? error.message : String(error));
+    stopCamera(error instanceof Error ? error.message : String(error));
   }
 }
 
@@ -67,8 +76,9 @@ function remindIfForward(status: PostureStatus | null): void {
 }
 
 /** @param errorMessage Shown to the user, and marks the camera as failed rather than stopped. */
-function turnCameraOff(errorMessage?: string): void {
+function stopCamera(errorMessage?: string): void {
   stopRecording();
+  phone.hangUp();
   stopTracking(ui.video);
   shownStatus = pendingStatus = forwardSince = null;
   camera = errorMessage ? "error" : "idle";
@@ -138,7 +148,16 @@ function onThresholdRecorded(samples: Sample[]): void {
 }
 
 function main(): void {
-  ui.cameraBtn.addEventListener("click", () => (camera === "active" ? turnCameraOff() : turnCameraOn()));
+  // Stopping the server ends the session, the phone's stream included.
+  storage.onServerLost(() => {
+    stopCamera();
+    phone.close();
+  });
+
+  // Browsers only allow sound after a user action, and the camera may start from the phone instead of a click.
+  document.addEventListener("click", audio.enableAudio);
+  void cameraPageUrl(pairingId).then(ui.showPhoneLink);
+  ui.cameraBtn.addEventListener("click", () => (camera === "active" ? stopCamera() : startCamera(openCamera())));
   ui.baselineBtn.addEventListener("click", () => startRecording(BASELINE_DURATION_MS, onBaselineRecorded));
   ui.thresholdBtn.addEventListener("click", () => startRecording(THRESHOLD_DURATION_MS, onThresholdRecorded));
   render();

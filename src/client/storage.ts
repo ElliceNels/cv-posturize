@@ -41,6 +41,9 @@ function saveServerCopy(kind: CalibrationKind, value: Baseline | Threshold): voi
 
 const trackingSocket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/tracking`);
 
+/** Call `onLost` when the server stops. */
+export const onServerLost = (onLost: () => void) => trackingSocket.addEventListener("close", onLost);
+
 /** Keep the latest sample in data/latest_tracking.json on the server; `null` means tracking is lost. */
 export function sendLiveSample(sample: Sample | null): void {
   if (trackingSocket.readyState !== WebSocket.OPEN) return;

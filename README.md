@@ -20,49 +20,39 @@ npm install
 npm start
 ```
 
-This builds the page and serves it at <http://localhost:5000>. Open it and choose **Start camera**; the browser asks for
-camera permission, which works on `localhost` without HTTPS. Set `PORT` to use another port.
+This builds and serves the page at <http://localhost:5000>. Open it and choose **Start camera**. The browser asks for
+camera permission. Set `PORT` to use another port.
 
 On first start, the browser downloads MediaPipe's `pose_landmarker_full.task` model (about 9 MB) from Google.
 
-While developing, run `npm run server` and `npm run dev` in two terminals, then open the address Vite prints: the page
-reloads on every change. `npm run check` type-checks everything.
+While developing, run `npm run dev` (Vite + the server), then open the address Vite prints: the page reloads on every
+change. `npm run check` type-checks everything.
 
-## View on a phone with Cloudflare Quick Tunnel
+## Use your phone as the camera
 
-Cloudflare Quick Tunnels provide a temporary HTTPS URL without requiring an account or domain. Install `cloudflared` for
-your OS using the
-[official downloads](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/),
-then open two terminals. Package-manager installs (and the Windows MSI) add the command to PATH; if you use the
-standalone binary, run it by its full path as shown below.
+A phone propped up beside you is better at getting a side view than a laptop webcam. With the phone and laptop on the
+same network:
 
-In the first terminal, start the app from the repository root (see [Run locally](#run-locally)):
+1. Run `npm start`.
+2. Open <http://localhost:5000> on the laptop; scan the QR code in the camera preview with your phone.
+3. The first time on each network, the phone warns that the connection isn't private, because the app makes its own
+   certificate. Choose **Advanced**, then **Proceed**. Phones only allow camera access over HTTPS, hence the
+   certificate.
+4. Allow camera access. The laptop starts tracking as soon as the phone connects.
 
-```sh
-npm start
-```
+The phone's page shows only its camera, with a button to switch between front and back; it has no way into the app. The
+video goes from the phone to the laptop over WebRTC. [PeerJS](https://peerjs.com)'s free public server introduces the
+two devices. The network must let devices reach each other directly; some university Wi-Fi (such as eduroam) doesn't
+(use a phone hotspot or alternative network in this case).
 
-In the second terminal, start the tunnel:
-
-```sh
-cloudflared tunnel --url http://localhost:5000
-```
-
-For a standalone binary, use its path instead:
-
-```sh
-path/to/cloudflared tunnel --url http://localhost:5000
-```
-
-Open the `https://…trycloudflare.com` URL printed by `cloudflared` on your phone, then allow camera access. The phone
-does not need to be on the same Wi-Fi. Keep both terminals open while testing; the URL changes each time the tunnel
-restarts. Stop the tunnel with **Ctrl+C** when finished.
-
-The Quick Tunnel URL is public to anyone who has it, so do not share it.
+Alternatively, open the app through a
+[Cloudflare Quick Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/)
+(`cloudflared tunnel --url http://localhost:5000`) for a trusted HTTPS address with no warning. The QR code then points
+at the tunnel.
 
 ## Frame processing
 
-Pose tracking runs in the browser, so video never leaves the device:
+Pose tracking runs in the laptop's browser, so video never reaches the server:
 
 1. [`tracker.ts`](./src/client/tracker.ts) runs MediaPipe's pose landmarker (WebAssembly, on the GPU) on every camera
    frame.

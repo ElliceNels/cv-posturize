@@ -1,8 +1,8 @@
 import type { NormalizedLandmark } from "@mediapipe/tasks-vision";
 import { PoseLandmarker } from "@mediapipe/tasks-vision";
-import { OneEuroFilter } from "1eurofilter";
 import wasmLoaderPath from "@mediapipe/tasks-vision/vision_wasm_internal.js?url";
 import wasmBinaryPath from "@mediapipe/tasks-vision/vision_wasm_internal.wasm?url";
+import { OneEuroFilter } from "1eurofilter";
 import type { Point, Sample } from "./posture";
 
 const MODEL_URL =
@@ -39,28 +39,24 @@ function loadLandmarker(): Promise<PoseLandmarker> {
 }
 
 /**
- * Show the camera in `video` and run pose tracking on each of its frames until `stopTracking`.
+ * Show `stream` in `video`, replacing any earlier one, and run pose tracking on each frame until `stopTracking`.
  *
  * @param onSample Gets each frame's sample, or `null` when tracking is lost.
- * @throws {Error} with a user-facing message when the camera or pose model can't start.
+ * @throws {Error} with a user-facing message when the pose model can't load.
  */
-export async function startTracking(video: HTMLVideoElement, onSample: (sample: Sample | null) => void): Promise<void> {
-  if (!navigator.mediaDevices?.getUserMedia) {
-    throw new Error("Camera access requires a supported browser and a secure connection (HTTPS or localhost).");
-  }
-
+export async function startTracking(
+  video: HTMLVideoElement,
+  stream: MediaStream,
+  onSample: (sample: Sample | null) => void,
+): Promise<void> {
+  stopTracking(video);
+  // Attached before the model loads, so `stopTracking` releases the camera if loading fails.
+  video.srcObject = stream;
   const pose = (landmarker ??= await loadLandmarker());
-
-  let stream: MediaStream;
-  try {
-    // Without a size, browsers default to 640x480. A square ideal keeps the camera's own shape, up to 1080p.
-    stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1920 }, height: { ideal: 1920 } } });
-    video.srcObject = stream;
-    await video.play();
-  } catch (error) {
-    stopTracking(video);
-    throw new Error(camErrMsg(error));
-  }
+  await video.play().catch((error: unknown) => {
+    // Stopped, or replaced by another stream, while starting: not a failure.
+    if (video.srcObject === stream) throw error;
+  });
 
   const onFrame = (now: DOMHighResTimeStamp) => {
     if (video.srcObject !== stream) return; // Stopped, or restarted with a new stream that has its own loop.
@@ -130,17 +126,4 @@ function smoothPoint(index: number, { x, y }: Point, seconds: number): Point {
     smoothers.set(index, filters);
   }
   return { x: filters.x.filter(x, seconds), y: filters.y.filter(y, seconds) };
-}
-
-// Keyed by the error's `name`, as `getUserMedia` reports it.
-const CAMERA_ERRORS: Record<string, string> = {
-  NotAllowedError: "Camera permission was denied. Allow access in your browser settings, then try again.",
-  SecurityError: "Camera permission was denied. Allow access in your browser settings, then try again.",
-  NotFoundError: "No camera was found. Connect a camera and try again.",
-  NotReadableError: "The camera is unavailable. It may be in use by another app.",
-};
-
-function camErrMsg(error: unknown): string {
-  const name = error instanceof Error ? error.name : "unknown error";
-  return CAMERA_ERRORS[name] ?? `Could not start the camera (${name}). Please try again.`;
 }

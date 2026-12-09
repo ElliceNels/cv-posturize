@@ -1,3 +1,4 @@
+import { renderSVG } from "uqr";
 import type { Baseline, Point, Points, PostureStatus, Threshold } from "./posture";
 import { BASELINE_DURATION_MS, THRESHOLD_DURATION_MS } from "./config";
 
@@ -33,6 +34,8 @@ const thresholdNote = byId("threshold-note");
 const recordingPanel = byId("recording-panel");
 const recordingProgBar = byId("recording-progress-bar");
 const recordingCountdown = byId("recording-countdown");
+const phoneQr = byId("phone-qr");
+const phoneNote = byId("phone-note");
 
 export function render({ camera, recording, baseline, threshold }: UiState): void {
   const cameraOn = camera === "active";
@@ -50,7 +53,7 @@ export function render({ camera, recording, baseline, threshold }: UiState): voi
 
   recordingPanel.hidden = !recording;
 
-  // Ticks the step's marker.
+  // A finished step's marker shows a tick.
   cameraStep.toggleAttribute("data-done", cameraOn);
   baselineStep.toggleAttribute("data-done", Boolean(baseline));
   thresholdStep.toggleAttribute("data-done", Boolean(threshold));
@@ -109,6 +112,15 @@ export function showStatus(status: PostureStatus | null): void {
 
   statusLabel.textContent = STATUS_TEXT[status];
   statusLabel.dataset.status = status;
+}
+
+/** @param url The phone camera page's address, or `null` when there's no network a phone could open it on. */
+export function showPhoneLink(url: string | null): void {
+  phoneQr.hidden = !url;
+  if (url) phoneQr.innerHTML = renderSVG(url, { border: 1, blackColor: "#20342e" });
+  phoneNote.textContent = url
+    ? "Or scan to use your phone as the camera"
+    : "Connect to Wi-Fi to use your phone as the camera";
 }
 
 /** @param elapsedMs Time since the recording started; negative during the lead-in. */
