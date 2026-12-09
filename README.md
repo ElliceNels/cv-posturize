@@ -68,7 +68,7 @@ Pose tracking runs in the browser, so video never leaves the device:
    frame.
 2. It picks the ear, shoulder, and hip on the side facing the camera, and measures the neck angle from them.
 3. The page draws those points over the live video and compares the angle with your baseline and threshold.
-4. **Establish baseline** averages the readings for 15 seconds and stores them in the browser's `localStorage` under
+4. **Establish baseline** averages the readings for 5 seconds and stores them in the browser's `localStorage` under
    `posturize.postureBaseline.v1`.
 
 The browser also sends each reading (a few hundred bytes) to the [server](./src/server/index.ts) over a WebSocket. JSON
