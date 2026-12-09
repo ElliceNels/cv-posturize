@@ -30,17 +30,19 @@ For development, `npm run dev` serves with live reload; `npm run check` type-che
 A phone propped beside you gets a better side view. With the phone and laptop on the same network:
 
 1. Scan the QR code in the laptop's camera preview.
-2. The first time on each network, the phone warns that the connection isn't private (the app makes its own HTTPS
-   certificate, which phones need for camera access): choose **Advanced**, then **Proceed**.
-3. Allow camera access. The laptop starts tracking as soon as the phone connects.
+2. Allow camera access. The laptop starts tracking as soon as the phone connects.
 
 The phone's page shows only its camera; it has no way into the app. The phone compresses the video with the browser's
 built-in H.264 encoder ([WebCodecs](https://developer.mozilla.org/docs/Web/API/WebCodecs_API)), and the laptop's server
 relays it over a WebSocket, so it works on any network where the phone can open the page (including eduroam).
 
-For a trusted HTTPS address with no warning, open the app through a
+Phones only allow camera access over HTTPS, so the QR code uses a [local-ip.sh](https://local-ip.sh) address (like
+`192-168-1-5.local-ip.sh`), which points at the laptop and has a trusted certificate. The server downloads it at
+startup, so the laptop needs internet the first time. Its private key is public, which is fine for a demo.
+
+If a network blocks those addresses, open the app through a
 [Cloudflare Quick Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/)
-(`cloudflared tunnel --url http://localhost:5000`); the QR code then points at the tunnel.
+(`cloudflared tunnel --url http://localhost:5000`) instead; the QR code then points at the tunnel.
 
 ## How it works
 

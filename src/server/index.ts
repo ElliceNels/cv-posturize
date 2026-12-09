@@ -7,7 +7,7 @@ import { Hono } from "hono";
 import type { WebSocket } from "ws";
 import { WebSocketServer } from "ws";
 // Node runs TypeScript directly, so it needs the real file name.
-import { certificateFor, lanAddress } from "./lan.ts";
+import { lanAddress, lanCertificate, lanHostname } from "./lan.ts";
 
 const PORT = Number(process.env.PORT ?? 5000);
 // For the phone's camera page: phones only allow camera access over HTTPS.
@@ -39,10 +39,12 @@ app.post("/api/:kind{baseline|threshold}", async (c) => {
 });
 
 const lanIp = lanAddress();
+const certificate = lanIp ? await lanCertificate() : null;
+const phoneUrl = lanIp && certificate ? `https://${lanHostname(lanIp)}:${HTTPS_PORT}` : null;
 
 // Where a phone on the same network opens the camera page.
 app.get("/api/phone-url", (c) =>
-  lanIp ? c.json({ url: `https://${lanIp}:${HTTPS_PORT}` }) : c.json({ error: "Not on a local network." }, 404),
+  phoneUrl ? c.json({ url: phoneUrl }) : c.json({ error: "Not on a local network." }, 404),
 );
 
 // The pages, built by Vite into dist/.
@@ -117,10 +119,10 @@ acceptSockets(
   ]),
 );
 
-if (lanIp) {
-  const options = { createServer: createHttpsServer, serverOptions: await certificateFor(lanIp) };
-  const phoneServer = serve({ fetch: cameraPageApp.fetch, port: HTTPS_PORT, ...options }, ({ port }) =>
-    console.log(`phone camera: https://${lanIp}:${port}`),
+if (phoneUrl && certificate) {
+  const options = { createServer: createHttpsServer, serverOptions: certificate };
+  const phoneServer = serve({ fetch: cameraPageApp.fetch, port: HTTPS_PORT, ...options }, () =>
+    console.log(`phone camera: ${phoneUrl}`),
   ) as Server;
   acceptSockets(phoneServer, new Map([["/ws/pair", pairSockets]]));
 }
