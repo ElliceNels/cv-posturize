@@ -30,7 +30,7 @@ let forwardSince: number | null = null;
 const pairingId: string = (sessionStorage.pairingId ??= crypto.randomUUID());
 
 // When a phone scans the QR code, its camera replaces this device's.
-const phone = receiveStream(pairingId, startCamera, () => stopCamera());
+const phone = receiveStream(pairingId, (stream) => startCamera(stream, false), () => stopCamera());
 
 const render = () => ui.render({ camera, recording: recording !== null, baseline, threshold });
 
@@ -44,9 +44,11 @@ function onSample(sample: Sample | null): void {
   if (sample && recording && Date.now() >= recording.startsAt) recording.samples.push(sample);
 }
 
-async function startCamera(stream: MediaStream | Promise<MediaStream>): Promise<void> {
+/** @param mirrored For this device's camera; the phone's isn't, as it usually faces away. */
+async function startCamera(stream: MediaStream | Promise<MediaStream>, mirrored = true): Promise<void> {
   camera = "pending";
   render();
+  ui.video.classList.toggle("mirrored", mirrored);
   try {
     const started = await stream;
     await startTracking(ui.video, started, onSample);
@@ -151,10 +153,12 @@ function main(): void {
   // Browsers only allow sound after a user action, and the camera may start from the phone instead of a click.
   document.addEventListener("click", audio.enableAudio);
   void cameraPageUrl(pairingId).then(ui.showPhoneLink);
-  // The paired phone's camera if there is one, otherwise this device's.
-  ui.cameraBtn.addEventListener("click", () =>
-    camera === "active" ? stopCamera() : startCamera(phone.stream() ?? openCamera()),
-  );
+  ui.cameraBtn.addEventListener("click", () => {
+    if (camera === "active") return stopCamera();
+    // The paired phone's camera if there is one, otherwise this device's.
+    const phoneStream = phone.stream();
+    void (phoneStream ? startCamera(phoneStream, false) : startCamera(openCamera()));
+  });
   ui.baselineBtn.addEventListener("click", () => startRecording(BASELINE_DURATION_MS, onBaselineRecorded));
   ui.thresholdBtn.addEventListener("click", () => startRecording(THRESHOLD_DURATION_MS, onThresholdRecorded));
   render();
