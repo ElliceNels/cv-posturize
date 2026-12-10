@@ -111,15 +111,6 @@ export function receiveStream(
 
 export type PhoneState = "waiting" | "streaming" | "disconnected";
 
-/** @returns `null` while `video` has no frame to read, such as while switching cameras. */
-function readFrame(video: HTMLVideoElement): VideoFrame | null {
-  try {
-    return new VideoFrame(video, { timestamp: performance.now() * 1000 });
-  } catch {
-    return null;
-  }
-}
-
 /** For the phone: stream what `video` shows to the app page paired by `id`, while that page is open. */
 export function sendStream(
   id: string,
@@ -128,6 +119,10 @@ export function sendStream(
   onError: (error: Error) => void,
 ): void {
   const socket = pairSocket(id, "camera");
+  // iPhones hand over camera frames sideways and only turn them upright when showing them, so reading `video` directly
+  // sends them sideways. Drawing it here first turns them upright.
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d")!;
   let streaming = false;
   let keyframeDue = false;
   let width = 0;
@@ -148,9 +143,21 @@ export function sendStream(
     },
   });
 
+  /** @returns `null` while `video` has no frame to read, such as while switching cameras. */
+  function readFrame(): VideoFrame | null {
+    const { videoWidth, videoHeight } = video;
+    if (!videoWidth || !videoHeight) return null;
+    if (canvas.width !== videoWidth || canvas.height !== videoHeight) {
+      canvas.width = videoWidth;
+      canvas.height = videoHeight;
+    }
+    context.drawImage(video, 0, 0, videoWidth, videoHeight);
+    return new VideoFrame(canvas, { timestamp: performance.now() * 1000 });
+  }
+
   function encode(): void {
     if (socket.bufferedAmount > MAX_UNSENT_BYTES || encoder.encodeQueueSize > 1) return;
-    const frame = readFrame(video);
+    const frame = readFrame();
     if (!frame) return;
     // On the first frame, and again when switching cameras changes the size. Starts with a keyframe.
     if (frame.displayWidth !== width || frame.displayHeight !== height) {
