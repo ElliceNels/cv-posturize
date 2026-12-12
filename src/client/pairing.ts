@@ -111,13 +111,21 @@ export function receiveStream(
 
 export type PhoneState = "waiting" | "streaming" | "disconnected";
 
-/** For the phone: stream what `video` shows to the app page paired by `id`, while that page is open. */
+/**
+ * For the phone: stream what `video` shows to the app page paired by `id`, while that page is open.
+ *
+ * @throws {Error} with a user-facing message when this browser can't encode video.
+ */
 export function sendStream(
   id: string,
   video: HTMLVideoElement,
   onChange: (state: PhoneState) => void,
   onError: (error: Error) => void,
 ): void {
+  // Firefox for Android has no video encoder.
+  if (typeof VideoEncoder === "undefined") {
+    throw new Error("This browser can't stream video. Open this page in Chrome or Safari.");
+  }
   const socket = pairSocket(id, "camera");
   // iPhones hand over camera frames sideways and only turn them upright when showing them, so reading `video` directly
   // sends them sideways. Drawing it here first turns them upright.

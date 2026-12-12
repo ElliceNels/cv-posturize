@@ -119,7 +119,7 @@ export function showPhoneLink(url: string | null): void {
   phoneQr.hidden = !url;
   if (url) phoneQr.innerHTML = renderSVG(url, { border: 1, blackColor: "#20342e" });
   phoneNote.textContent = url
-    ? "Or scan to use your phone as the camera"
+    ? "Or scan with a phone on the same Wi-Fi to use it as the camera"
     : "Connect to Wi-Fi to use your phone as the camera";
 }
 
