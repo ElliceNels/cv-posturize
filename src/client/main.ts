@@ -171,7 +171,8 @@ function onThresholdRecorded(samples: Sample[]): void {
 
 function main(): void {
   // Browsers only allow sound after a user action, and the camera may start from the phone instead of a click.
-  document.addEventListener("click", audio.enableAudio);
+  // In the capture phase, so audio is on before the clicked button's own handler plays its sound.
+  document.addEventListener("click", audio.enableAudio, { capture: true });
   void cameraPageUrl(pairingId).then(ui.showPhoneLink);
   ui.cameraBtn.addEventListener("click", () => {
     if (camera === "active") return stopCamera();

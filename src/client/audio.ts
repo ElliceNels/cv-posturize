@@ -10,7 +10,8 @@ export const playPostureReminder = (): void => playTone(1448, 1, { gain: 1.5 });
 
 /** Play a beep `delay` seconds from now. Silent until a click has enabled audio. */
 function playTone(frequency: number, seconds: number, { delay = 0, gain = 0.5 } = {}): void {
-  if (ctx?.state !== "running") return;
+  // A context still resuming holds its beeps until it runs.
+  if (!ctx) return;
 
   const start = ctx.currentTime + delay;
   const oscillator = ctx.createOscillator();
