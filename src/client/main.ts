@@ -9,7 +9,7 @@ import {
   THRESHOLD_DURATION_MS,
 } from "./config";
 import { cameraPageUrl, receiveStream } from "./pairing";
-import type { Baseline, PostureStatus, Sample, Threshold } from "./posture";
+import type { Baseline, CalibrationKind, PostureStatus, Sample, Threshold } from "./posture";
 import { classifyPosture, computeBaseline, computeThreshold } from "./posture";
 import * as storage from "./storage";
 import { startTracking, stopTracking } from "./tracker";
@@ -19,7 +19,7 @@ import "./styles.css";
 let camera: ui.CameraState = "idle";
 let baseline: Baseline | null = null;
 let threshold: Threshold | null = null;
-let recording: { samples: Sample[]; startsAt: number; timerId: number } | null = null;
+let recording: { kind: CalibrationKind; samples: Sample[]; startsAt: number; timerId: number } | null = null;
 let shownStatus: PostureStatus | null = null;
 let pendingStatus: { status: PostureStatus | null; since: number } | null = null;
 
@@ -42,7 +42,7 @@ const render = () => ui.render({ camera, recording: recording !== null, baseline
 /** @param sample `null` when tracking is lost. */
 function onSample(sample: Sample | null): void {
   ui.drawTracking(sample?.points ?? null);
-  const status = holdStatus(classifyPosture(sample?.neckAngle ?? null, baseline, threshold));
+  const status = holdStatus(classifyPosture(sample, baseline, threshold, recording?.kind === "baseline"));
   ui.showStatus(status);
   remindIfForward(status);
   storage.sendLiveSample(sample);
@@ -73,9 +73,9 @@ function holdStatus(status: PostureStatus | null): PostureStatus | null {
   return shownStatus;
 }
 
-/** Beep once the head has been forward for `REMINDER_AFTER_MS`, and again every `REMINDER_AFTER_MS` it stays there. */
+/** Beep once posture has been poor for `REMINDER_AFTER_MS`, and again every `REMINDER_AFTER_MS` it stays that way. */
 function remindIfForward(status: PostureStatus | null): void {
-  if (status !== "forward") forwardSince = null;
+  if (status !== "forward" && status !== "leaning") forwardSince = null;
   else if (forwardSince === null) forwardSince = Date.now();
   else if (Date.now() - forwardSince >= REMINDER_AFTER_MS) {
     audio.playPostureReminder();
@@ -93,10 +93,14 @@ function stopCamera(errorMessage?: string): void {
   if (errorMessage) window.alert(errorMessage);
 }
 
-/** Record samples for `durationMs` after a lead-in, then pass them to `onDone`. */
-function startRecording(durationMs: number, onDone: (samples: Sample[]) => void): void {
+/** Record samples for the `kind`'s duration after a lead-in, then pass them to its handler. */
+function startRecording(kind: CalibrationKind): void {
   if (recording) return;
 
+  const [durationMs, onDone] =
+    kind === "baseline"
+      ? [BASELINE_DURATION_MS, onBaselineRecorded]
+      : [THRESHOLD_DURATION_MS, onThresholdRecorded];
   const startsAt = Date.now() + LEAD_IN_MS;
   const timerId = window.setInterval(() => {
     const elapsedMs = Date.now() - startsAt;
@@ -109,7 +113,7 @@ function startRecording(durationMs: number, onDone: (samples: Sample[]) => void)
     else alertFailure("Could not save recording. Stay in side view so ear, shoulder, and hip are visible.");
   }, RECORDING_TICK_MS);
 
-  recording = { samples: [], startsAt, timerId };
+  recording = { kind, samples: [], startsAt, timerId };
   audio.playCountdown(LEAD_IN_MS / 1000);
   ui.showProgress(-LEAD_IN_MS, durationMs);
   render();
@@ -132,7 +136,12 @@ function alertFailure(message: string): void {
 
 /** Save a baseline (reference) from a set of samples, clearing the threshold since it is no longer valid. */
 function onBaselineRecorded(samples: Sample[]): void {
-  baseline = computeBaseline(samples);
+  const newBaseline = computeBaseline(samples);
+  if (!newBaseline) {
+    alertFailure("That looked hunched forward. Sit back in your chair with your head up, and try again.");
+    return;
+  }
+  baseline = newBaseline;
   threshold = null;
   storage.saveBaseline(baseline);
   audio.playSuccess();
@@ -164,8 +173,8 @@ function main(): void {
     const phoneStream = phone.stream();
     void (phoneStream ? startCamera(phoneStream, false) : startCamera(openCamera()));
   });
-  ui.baselineBtn.addEventListener("click", () => startRecording(BASELINE_DURATION_MS, onBaselineRecorded));
-  ui.thresholdBtn.addEventListener("click", () => startRecording(THRESHOLD_DURATION_MS, onThresholdRecorded));
+  ui.baselineBtn.addEventListener("click", () => startRecording("baseline"));
+  ui.thresholdBtn.addEventListener("click", () => startRecording("threshold"));
   render();
 }
 

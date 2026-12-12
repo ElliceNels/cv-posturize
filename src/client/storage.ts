@@ -1,4 +1,4 @@
-import type { Baseline, Sample, Threshold } from "./posture";
+import type { Baseline, CalibrationKind, Sample, Threshold } from "./posture";
 
 // Calibrations live only in the page, so a reload starts fresh: a baseline only fits the camera position it was
 // recorded at. The server keeps a copy of the latest of each in data/.
@@ -7,7 +7,7 @@ export const saveBaseline = (baseline: Baseline) => saveServerCopy("baseline", b
 export const saveThreshold = (threshold: Threshold) => saveServerCopy("threshold", threshold);
 
 /** Keep a copy in data/posture_<kind>.json on the server. */
-function saveServerCopy(kind: "baseline" | "threshold", value: Baseline | Threshold): void {
+function saveServerCopy(kind: CalibrationKind, value: Baseline | Threshold): void {
   fetch(`/api/${kind}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

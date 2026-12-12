@@ -107,15 +107,12 @@ function sampleFromLandmarks(
   // Forward is the way the nose points, so this works whichever way the user faces the camera.
   const facing = landmark(NOSE).x >= ear.x ? 1 : -1;
 
-  // Landmarks are fractions of the frame's width and height; convert to pixels so the angle is true.
-  const earBeyondShoulderPx = (ear.x - shoulder.x) * width * facing;
-  const earAboveShoulderPx = (shoulder.y - ear.y) * height;
+  // Degrees the line from `lower` to `upper` leans forward from vertical (negative = back). Landmarks are fractions of
+  // the frame's width and height, so convert to pixels for the true angle.
+  const lean = (upper: Point, lower: Point) =>
+    (Math.atan2((upper.x - lower.x) * width * facing, (lower.y - upper.y) * height) * 180) / Math.PI;
 
-  return {
-    points: { ear, shoulder, hip },
-    // Degrees the shoulder-to-ear line leans forward from vertical (negative = leans back).
-    neckAngle: (Math.atan2(earBeyondShoulderPx, earAboveShoulderPx) * 180) / Math.PI,
-  };
+  return { points: { ear, shoulder, hip }, neckAngle: lean(ear, shoulder), trunkAngle: lean(shoulder, hip) };
 }
 
 function smoothPoint(index: number, { x, y }: Point, seconds: number): Point {

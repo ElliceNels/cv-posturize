@@ -102,8 +102,11 @@ export function drawTracking(points: Points | null): void {
 }
 
 const STATUS_TEXT = {
+  upright: "Good posture",
+  hunched: "Sit back: you're hunched forward",
   within: "Within range",
   forward: "Head forward",
+  leaning: "Leaning forward",
   lost: "Tracking lost: use a side view",
 } as const satisfies Record<PostureStatus, string>;
 

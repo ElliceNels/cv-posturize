@@ -244,15 +244,18 @@ video.mirrored ~ .tracking-overlay {
   white-space: nowrap;
   translate: -50% 0;
 
-  &[data-status="within"] {
+  &[data-status="within"],
+  &[data-status="upright"] {
     background: var(--green);
   }
 
-  &[data-status="forward"] {
+  &[data-status="forward"],
+  &[data-status="leaning"] {
     background: var(--red);
   }
 
-  &[data-status="lost"] {
+  &[data-status="lost"],
+  &[data-status="hunched"] {
     color: var(--ink);
     background: #e3b35c;
   }
