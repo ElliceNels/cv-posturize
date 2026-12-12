@@ -30,7 +30,12 @@ let forwardSince: number | null = null;
 const pairingId: string = (sessionStorage.pairingId ??= crypto.randomUUID());
 
 // When a phone scans the QR code, its camera replaces this device's.
-const phone = receiveStream(pairingId, (stream) => startCamera(stream, false), () => stopCamera());
+const phone = receiveStream(
+  pairingId,
+  (stream) => startCamera(stream, false),
+  () => stopCamera(),
+  ui.showWeakLink,
+);
 
 const render = () => ui.render({ camera, recording: recording !== null, baseline, threshold });
 

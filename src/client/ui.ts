@@ -1,6 +1,6 @@
 import { renderSVG } from "uqr";
-import type { Baseline, Point, Points, PostureStatus, Threshold } from "./posture";
 import { BASELINE_DURATION_MS, THRESHOLD_DURATION_MS } from "./config";
+import type { Baseline, Point, Points, PostureStatus, Threshold } from "./posture";
 
 export type CameraState = "idle" | "pending" | "active" | "error";
 
@@ -24,6 +24,7 @@ const BODY_POINTS = ["ear", "shoulder", "hip"] as const;
 const trackingDots = BODY_POINTS.map((name) => [name, byId<SVGCircleElement>(`tracking-${name}`)] as const);
 
 const statusLabel = byId("posture-status");
+const weakLinkWarning = byId("weak-link-warning");
 const camPlaceholder = byId("preview-placeholder");
 const camIndicator = byId("camera-indicator");
 const cameraStep = byId("camera-step");
@@ -115,12 +116,16 @@ export function showStatus(status: PostureStatus | null): void {
   statusLabel.dataset.status = status;
 }
 
+export function showWeakLink(weak: boolean): void {
+  weakLinkWarning.hidden = !weak;
+}
+
 /** @param url The phone camera page's address, or `null` when there's no network a phone could open it on. */
 export function showPhoneLink(url: string | null): void {
   phoneQr.hidden = !url;
   if (url) phoneQr.innerHTML = renderSVG(url, { border: 1, blackColor: "#20342e" });
   phoneNote.textContent = url
-    ? "Or scan with a phone on the same Wi-Fi to use it as the camera"
+    ? "Scan with a phone on the same Wi-Fi to use it as the camera"
     : "Connect to Wi-Fi to use your phone as the camera";
 }
 

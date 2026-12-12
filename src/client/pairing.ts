@@ -20,6 +20,10 @@ const ENCODER_OPTIONS = {
   avc: { format: "annexb" },
 } as const;
 
+// Below this many frames a second for this many seconds in a row, the Wi-Fi is too weak for a smooth picture.
+const WEAK_LINK_FPS = 10;
+const WEAK_LINK_SECONDS = 3;
+
 // While more than this is still waiting to go out, new frames are skipped, so a slow network lowers the frame rate
 // instead of adding delay.
 const MAX_UNSENT_BYTES = 64 * 1024;
@@ -53,12 +57,14 @@ export async function cameraPageUrl(id: string): Promise<string | null> {
  *
  * @param onStream Gets the phone's video when it connects.
  * @param onEnd Called when the phone's video stops while showing: the phone left, or the server stopped.
+ * @param onWeakLink Called each second with whether the phone's video is arriving too slowly, while showing.
  * @returns `stream`, for the phone's video again after stopping it, or `null` when no phone is connected.
  */
 export function receiveStream(
   id: string,
   onStream: (stream: MediaStream) => void,
   onEnd: () => void,
+  onWeakLink: (weak: boolean) => void,
 ): { stream(): MediaStream | null } {
   const socket = pairSocket(id, "app");
   // Drawing the decoded frames here turns them back into a video stream.
@@ -68,8 +74,16 @@ export function receiveStream(
   let stream: MediaStream | null = null;
   let keyframeNext = false;
   let frameCount = 0;
+  let framesThisSecond = 0;
+  let slowSeconds = 0;
 
   const newStream = () => (stream = canvas.captureStream());
+
+  setInterval(() => {
+    slowSeconds = framesThisSecond < WEAK_LINK_FPS ? slowSeconds + 1 : 0;
+    framesThisSecond = 0;
+    onWeakLink(Boolean(stream?.active) && slowSeconds >= WEAK_LINK_SECONDS);
+  }, 1000);
 
   function showFrame(frame: VideoFrame): void {
     if (canvas.width !== frame.displayWidth || canvas.height !== frame.displayHeight) {
@@ -78,6 +92,7 @@ export function receiveStream(
     }
     context.drawImage(frame, 0, 0);
     frame.close();
+    framesThisSecond++;
     if (!stream) onStream(newStream());
   }
 
