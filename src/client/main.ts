@@ -42,7 +42,7 @@ const render = () => ui.render({ camera, recording: recording !== null, baseline
 /** @param sample `null` when tracking is lost. */
 function onSample(sample: Sample | null): void {
   ui.drawTracking(sample?.points ?? null);
-  const status = holdStatus(classifyPosture(sample, baseline, threshold, recording?.kind === "baseline"));
+  const status = holdStatus(classifyPosture(sample, baseline, threshold, recording?.kind === "baseline", shownStatus));
   ui.showStatus(status);
   remindIfForward(status);
   storage.sendLiveSample(sample);
@@ -65,10 +65,16 @@ async function startCamera(stream: MediaStream | Promise<MediaStream>, mirrored 
   }
 }
 
-/** @returns The status already showing, until `status` has lasted `STATUS_HOLD_MS`. */
+/**
+ * Show posture changes at once (`classifyPosture` keeps them from flickering), but tracking being lost or found only
+ * once it has lasted `STATUS_HOLD_MS`, so a frame or two without tracking doesn't flash the label.
+ *
+ * @returns The status to show.
+ */
 function holdStatus(status: PostureStatus | null): PostureStatus | null {
-  if (status === shownStatus) pendingStatus = null;
-  else if (pendingStatus?.status !== status) pendingStatus = { status, since: Date.now() };
+  if (status === shownStatus || (status !== "lost" && shownStatus !== "lost")) {
+    [shownStatus, pendingStatus] = [status, null];
+  } else if (pendingStatus?.status !== status) pendingStatus = { status, since: Date.now() };
   else if (Date.now() - pendingStatus.since >= STATUS_HOLD_MS) [shownStatus, pendingStatus] = [status, null];
   return shownStatus;
 }

@@ -20,6 +20,10 @@ const MAX_UPRIGHT_TRUNK_ANGLE = 10;
 // Leaning the trunk this much further forward than in the baseline counts as leaning forward.
 const MAX_TRUNK_ANGLE_CHANGE = 15;
 
+// Once an angle passes a limit, it must drop this far below it to count as back, so the status doesn't flicker while
+// sitting right at a limit.
+const HYSTERESIS_DEGREES = 2;
+
 const average = (values: number[]): number => values.reduce((a, b) => a + b, 0) / values.length;
 
 function standardDeviation(values: number[]): number {
@@ -27,8 +31,12 @@ function standardDeviation(values: number[]): number {
   return Math.sqrt(average(values.map((v) => (v - mean) ** 2)));
 }
 
-const isUpright = ({ neckAngle, trunkAngle }: Pick<Sample, "neckAngle" | "trunkAngle">): boolean =>
-  neckAngle <= MAX_UPRIGHT_NECK_ANGLE && trunkAngle <= MAX_UPRIGHT_TRUNK_ANGLE;
+/** @param wasPast Whether `value` was already past `limit`, so it must drop further to count as back. */
+const isPast = (value: number, limit: number, wasPast: boolean): boolean =>
+  value >= limit - (wasPast ? HYSTERESIS_DEGREES : 0);
+
+const isHunched = ({ neckAngle, trunkAngle }: Pick<Sample, "neckAngle" | "trunkAngle">, wasHunched: boolean) =>
+  isPast(neckAngle, MAX_UPRIGHT_NECK_ANGLE, wasHunched) || isPast(trunkAngle, MAX_UPRIGHT_TRUNK_ANGLE, wasHunched);
 
 /** @returns `null` when the posture wasn't upright, as a baseline must be. */
 export function computeBaseline(samples: Sample[]): Baseline | null {
@@ -38,7 +46,7 @@ export function computeBaseline(samples: Sample[]): Baseline | null {
     neckAngleSpread: standardDeviation(neckAngles),
     trunkAngle: average(samples.map((s) => s.trunkAngle)),
   };
-  return isUpright(baseline) ? baseline : null;
+  return isHunched(baseline, false) ? null : baseline;
 }
 
 /** @returns `null` when the head didn't lean forward clearly more than its upright wobble. */
@@ -52,6 +60,7 @@ export function computeThreshold(samples: Sample[], baseline: Baseline): Thresho
 /**
  * @param sample `null` when tracking is lost.
  * @param recordingBaseline Judges posture on its own, as while there's no baseline.
+ * @param previous The status showing now, which is harder to leave than to enter.
  * @returns `null` while there's no threshold to compare the neck against and the trunk is fine.
  */
 export function classifyPosture(
@@ -59,10 +68,15 @@ export function classifyPosture(
   baseline: Baseline | null,
   threshold: Threshold | null,
   recordingBaseline: boolean,
+  previous: PostureStatus | null,
 ): PostureStatus | null {
   if (!sample) return "lost";
-  if (!baseline || recordingBaseline) return isUpright(sample) ? "upright" : "hunched";
-  if (sample.trunkAngle - baseline.trunkAngle >= MAX_TRUNK_ANGLE_CHANGE) return "leaning";
+  if (!baseline || recordingBaseline) return isHunched(sample, previous === "hunched") ? "hunched" : "upright";
+
+  const trunkChange = sample.trunkAngle - baseline.trunkAngle;
+  if (isPast(trunkChange, MAX_TRUNK_ANGLE_CHANGE, previous === "leaning")) return "leaning";
   if (!threshold) return null;
-  return sample.neckAngle - baseline.neckAngle >= threshold.neckAngleChange ? "forward" : "within";
+
+  const neckChange = sample.neckAngle - baseline.neckAngle;
+  return isPast(neckChange, threshold.neckAngleChange, previous === "forward") ? "forward" : "within";
 }
