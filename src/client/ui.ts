@@ -40,7 +40,8 @@ const phoneNote = byId("phone-note");
 export function render({ camera, recording, baseline, threshold }: UiState): void {
   const cameraOn = camera === "active";
   camIndicator.dataset.state = camera;
-  camPlaceholder.hidden = cameraOn;
+  // Hidden while starting too, as the video already plays while the pose model loads.
+  camPlaceholder.hidden = cameraOn || camera === "pending";
   if (!cameraOn) {
     drawTracking(null);
     showStatus(null);
