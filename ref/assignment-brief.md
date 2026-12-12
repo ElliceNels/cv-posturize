@@ -99,5 +99,7 @@ the team).
 | Presentation/demo | 40      |
 | Code quality      | 20      |
 
-> [!NOTE]
-> If teams attend other presentations and participate in the discussion, there may be some extra marks.
+## Bonus marks
+
+Attending peers' presentations **and** joining the discussion earns extra marks. After each talk, the instructor asks
+their own (graded) questions first, then opens the floor.
