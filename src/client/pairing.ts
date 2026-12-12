@@ -4,9 +4,9 @@
 
 /**
  * Text messages on a pair socket; each encoded frame goes as a binary message of its own. The server says when the
- * other page joins or leaves, and the phone announces each keyframe.
+ * other page joins or leaves, the phone announces each keyframe, and the server acknowledges each frame it gets from the phone.
  */
-type Message = { type: "joined" | "left" | "keyframe" };
+type Message = { type: "joined" | "left" | "keyframe" | "ack" };
 
 // H.264 baseline, which phones encode in hardware; level 5.1 allows any phone camera size.
 const CODEC = "avc1.420033";
@@ -24,9 +24,9 @@ const ENCODER_OPTIONS = {
 const WEAK_LINK_FPS = 10;
 const WEAK_LINK_SECONDS = 3;
 
-// While more than this is still waiting to go out, new frames are skipped, so a slow network lowers the frame rate
-// instead of adding delay.
-const MAX_UNSENT_BYTES = 64 * 1024;
+// While this many sent frames haven't reached the server yet, new frames are skipped, so weak Wi-Fi lowers the frame
+// rate instead of piling up delay in the network's buffers.
+const MAX_FRAMES_IN_FLIGHT = 3;
 
 function pairSocket(id: string, role: "app" | "camera"): WebSocket {
   // ws:// for an http:// page, wss:// for https://.
@@ -148,6 +148,7 @@ export function sendStream(
   const context = canvas.getContext("2d")!;
   let streaming = false;
   let keyframeDue = false;
+  let framesInFlight = 0;
   let width = 0;
   let height = 0;
 
@@ -157,6 +158,7 @@ export function sendStream(
       const data = new Uint8Array(chunk.byteLength);
       chunk.copyTo(data);
       socket.send(data);
+      framesInFlight++;
     },
     error(error) {
       streaming = false;
@@ -179,7 +181,7 @@ export function sendStream(
   }
 
   function encode(): void {
-    if (socket.bufferedAmount > MAX_UNSENT_BYTES || encoder.encodeQueueSize > 1) return;
+    if (framesInFlight >= MAX_FRAMES_IN_FLIGHT || encoder.encodeQueueSize > 1) return;
     const frame = readFrame();
     if (!frame) return;
     // On the first frame, and again when switching cameras changes the size. Starts with a keyframe.
@@ -201,7 +203,10 @@ export function sendStream(
 
   onChange("waiting");
   socket.onmessage = ({ data }: MessageEvent<string>) => {
-    streaming = keyframeDue = (JSON.parse(data) as Message).type === "joined";
+    const { type } = JSON.parse(data) as Message;
+    if (type === "ack") return void framesInFlight--;
+    streaming = keyframeDue = type === "joined";
+    framesInFlight = 0;
     onChange(streaming ? "streaming" : "waiting");
   };
   socket.onclose = () => {

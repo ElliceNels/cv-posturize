@@ -66,6 +66,8 @@ trackingSockets.on("connection", (socket) => {
 
 type Role = "app" | "camera";
 
+const ACK = JSON.stringify({ type: "ack" });
+
 /** The app page and phone camera page of each pairing id. */
 const pairs = new Map<string, Partial<Record<Role, WebSocket>>>();
 
@@ -88,7 +90,11 @@ pairSockets.on("connection", (socket, request: IncomingMessage) => {
   const joined = JSON.stringify({ type: "joined" });
   if (pair[otherRole]) for (const page of [socket, pair[otherRole]]) page.send(joined);
 
-  socket.on("message", (data, isBinary) => pair[otherRole]?.send(data, { binary: isBinary }));
+  socket.on("message", (data, isBinary) => {
+    pair[otherRole]?.send(data, { binary: isBinary });
+    // The phone sends no more frames while a few are unacknowledged, so weak Wi-Fi can't pile up delay.
+    if (isBinary && role === "camera") socket.send(ACK);
+  });
   socket.on("close", () => {
     if (pair[role] !== socket) return; // Replaced.
     delete pair[role];
