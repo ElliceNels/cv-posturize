@@ -9,7 +9,7 @@ import {
   THRESHOLD_DURATION_MS,
 } from "./config";
 import { cameraPageUrl, receiveStream } from "./pairing";
-import type { PostureStatus, Sample } from "./posture";
+import type { Baseline, PostureStatus, Sample, Threshold } from "./posture";
 import { classifyPosture, computeBaseline, computeThreshold } from "./posture";
 import * as storage from "./storage";
 import { startTracking, stopTracking } from "./tracker";
@@ -17,8 +17,8 @@ import * as ui from "./ui";
 import "./styles.css";
 
 let camera: ui.CameraState = "idle";
-let baseline = storage.loadBaseline();
-let threshold = storage.loadThreshold();
+let baseline: Baseline | null = null;
+let threshold: Threshold | null = null;
 let recording: { samples: Sample[]; startsAt: number; timerId: number } | null = null;
 let shownStatus: PostureStatus | null = null;
 let pendingStatus: { status: PostureStatus | null; since: number } | null = null;

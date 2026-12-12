@@ -51,8 +51,8 @@ Pose tracking runs in the laptop's browser:
 1. [`tracker.ts`](./src/client/tracker.ts) runs MediaPipe's pose landmarker on every frame.
 2. It picks the ear, shoulder, and hip facing the camera, and measures the neck angle.
 3. The page draws those points over the video and compares the angle with your baseline and threshold.
-4. **Establish baseline** averages 5 seconds of readings and saves them in `localStorage`
-   (`posturize.postureBaseline.v1`).
+4. **Establish baseline** averages 5 seconds of readings. Calibrations last until the page reloads, since a baseline
+   only fits the camera position it was recorded at.
 
 The [server](./src/server/index.ts) keeps JSON copies of the readings and calibration in [`data/`](./data/) (see
 [`data/README.md`](./data/README.md)).
