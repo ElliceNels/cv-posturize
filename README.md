@@ -4,61 +4,71 @@
 
 A small TypeScript CV app that nags you to sit up straight.
 
-[![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Node.js](https://img.shields.io/badge/Node.js-22.18%2B-5FA04E?logo=nodedotjs&logoColor=white)](https://nodejs.org)
-[![Hono](https://img.shields.io/badge/Hono-5-E36002?logo=hono&logoColor=white)](https://hono.dev)
-[![MediaPipe](https://img.shields.io/badge/MediaPipe-Pose-FF6F00?logo=mediapipe&logoColor=white)](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker)
+[![TypeScript][badge-typescript]][typescript] [![Node.js][badge-node]][node] [![Hono][badge-hono]][hono]
+[![MediaPipe][badge-mediapipe]][mediapipe]
 
 </div>
 
 ## Run locally
 
-With [Node.js](https://nodejs.org) 22.18+:
+With [Node.js][node] 22.18+:
 
 ```sh
 npm install
 npm start
 ```
 
-Open <http://localhost:5000> and choose **Start camera** (set `PORT` for another port). The first start downloads
-MediaPipe's pose model (about 9 MB).
+Open <http://localhost:5000> (or set `PORT`) and choose **Start camera**. The browser downloads MediaPipe's pose model
+(about 9 MB) from Google, so the laptop needs internet.
 
 For development, `npm run dev` serves with live reload; `npm run check` type-checks.
 
-## Use your phone as the camera
+## Use your phone as the camera (recommended)
 
-A phone propped beside you gets a better side view. With the phone and laptop on the same network:
+A phone propped beside you gets the side view the app needs. With the phone and laptop on the same network, scan the QR
+code in the laptop's camera preview, open it in Chrome/Safari (Firefox for Android can't encode video), and allow camera
+access; tracking starts when the phone connects.
 
-1. Scan the QR code in the laptop's camera preview.
-2. Allow camera access. The laptop starts tracking as soon as the phone connects.
+The phone's page shows only its camera. It encodes H.264 with [WebCodecs][webcodecs], and the laptop's server relays the
+video over a WebSocket. Phones only allow cameras over HTTPS, so the QR code uses a [local-ip.sh][local-ip] address with
+a trusted certificate.
 
-The phone's page shows only its camera; it has no way into the app. The phone compresses the video with the browser's
-built-in H.264 encoder ([WebCodecs](https://developer.mozilla.org/docs/Web/API/WebCodecs_API)), and the laptop's server
-relays it over a WebSocket, so it works on any network where the phone can open the page (including eduroam).
+If a network blocks local-ip.sh, or the phone is on another network, open the app through a
+[Cloudflare Quick Tunnel][cloudflare-tunnel] (`cloudflared tunnel --url http://localhost:5000`); the QR code then points
+at the tunnel.
 
-Phones only allow camera access over HTTPS, so the QR code uses a [local-ip.sh](https://local-ip.sh) address (like
-`192-168-1-5.local-ip.sh`), which points at the laptop and has a trusted certificate. The server downloads it at
-startup, so the laptop needs internet the first time. Its private key is public, which is fine for a demo.
-
-If a network blocks those addresses, open the app through a
-[Cloudflare Quick Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/)
-(`cloudflared tunnel --url http://localhost:5000`) instead; the QR code then points at the tunnel.
+> [!CAUTION]
+> local-ip.sh's certificate key is public, so someone on the same network could intercept the phone's video. Only use
+> the phone camera on networks you trust.
 
 ## How it works
 
-Pose tracking runs in the laptop's browser:
+Tracking runs in the laptop's browser ([architecture diagram](docs/architecture/architecture.pdf)):
 
-1. [`tracker.ts`](./src/client/tracker.ts) runs MediaPipe's pose landmarker on every frame.
-2. It picks the ear, shoulder, and hip facing the camera, and measures the neck angle.
-3. The page draws those points over the video and compares the angle with your baseline and threshold.
-4. **Establish baseline** averages 5 seconds of readings. Calibrations last until the page reloads, since a baseline
-   only fits the camera position it was recorded at.
+1. [`tracker.ts`](./src/client/tracker.ts) runs MediaPipe's pose landmarker on each frame and smooths the ear, shoulder,
+   and hip facing the camera.
+2. From those, it measures the neck angle (ear/shoulder) and trunk angle (shoulder/hip).
+3. **Establish baseline** records 5 seconds sitting upright; **Set threshold** records how far your head moves forward.
+4. The page shows _Within range_, _Head forward_ or _Leaning forward_, and beeps after 5 seconds of poor posture.
 
-The [server](./src/server/index.ts) keeps JSON copies of the readings and calibration in [`data/`](./data/) (see
-[`data/README.md`](./data/README.md)).
+Calibrations last until the page reloads, since they only fit the camera position they were recorded at. The
+[server](./src/server/index.ts) keeps JSON copies of them and of the live readings in [`data/`](./data/).
 
 ## Credits
 
-Logo adapted from the [shrimp emoji](https://github.com/googlefonts/noto-emoji/blob/main/2D/svg/emoji_u1f990.svg) in
-[Noto Emoji](https://github.com/googlefonts/noto-emoji), © 2013 Google, licensed under
+Logo adapted from the [shrimp emoji][shrimp] in [Noto Emoji][noto-emoji], © 2013 Google, licensed under
 [Apache 2.0](public/img/LICENSE-noto-emoji).
+
+[badge-typescript]: https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white
+[typescript]: https://www.typescriptlang.org
+[badge-node]: https://img.shields.io/badge/Node.js-22.18%2B-5FA04E?logo=nodedotjs&logoColor=white
+[node]: https://nodejs.org
+[badge-hono]: https://img.shields.io/badge/Hono-5-E36002?logo=hono&logoColor=white
+[hono]: https://hono.dev
+[badge-mediapipe]: https://img.shields.io/badge/MediaPipe-Pose-FF6F00?logo=mediapipe&logoColor=white
+[mediapipe]: https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker
+[webcodecs]: https://developer.mozilla.org/docs/Web/API/WebCodecs_API
+[local-ip]: https://local-ip.sh
+[cloudflare-tunnel]: https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/
+[shrimp]: https://github.com/googlefonts/noto-emoji/blob/main/2D/svg/emoji_u1f990.svg
+[noto-emoji]: https://github.com/googlefonts/noto-emoji
