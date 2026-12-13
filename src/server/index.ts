@@ -117,8 +117,8 @@ function acceptSockets(server: Server, routes: Map<string, WebSocketServer>): vo
 }
 
 mkdirSync(DATA_DIR, { recursive: true });
-// A plain HTTP server, since no HTTP/2 options are given.
-const server = serve({ fetch: app.fetch, port: PORT }, ({ port }) =>
+// A plain HTTP server, since no HTTP/2 options are given. Only this machine can open the app; phones get the HTTPS one.
+const server = serve({ fetch: app.fetch, port: PORT, hostname: "127.0.0.1" }, ({ port }) =>
   console.log(`posturize: http://localhost:${port}`),
 ) as Server;
 acceptSockets(
