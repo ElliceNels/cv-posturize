@@ -1,0 +1,8 @@
+{
+    "formatter": { "indentStyle": "space", "indentWidth": 4, "lineWidth": 120 },
+    "linter": {
+        "rules": {
+            "style": { "useImportType": { "level": "on", "options": { "style": "separatedType" } } }
+        }
+    }
+}

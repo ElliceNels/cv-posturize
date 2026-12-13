@@ -1,473 +1,474 @@
 @import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=DM+Sans:wght@400;600;700&display=swap");
 
 :root {
-  --ink: #20342e;
-  --muted: #5b6a63;
-  --faint: #6b7a72;
-  --green: #2f7259;
-  --green-dark: #245c47;
-  --red: #cc665d;
-  --line: #e2e8e2;
-  color: var(--ink);
-  font-family: "DM Sans", sans-serif;
+    --ink: #20342e;
+    --muted: #5b6a63;
+    --faint: #6b7a72;
+    --green: #2f7259;
+    --green-dark: #245c47;
+    --red: #cc665d;
+    --amber: #e3b35c;
+    --line: #e2e8e2;
+    color: var(--ink);
+    font-family: "DM Sans", sans-serif;
 }
 
 * {
-  box-sizing: border-box;
+    box-sizing: border-box;
 }
 
-/* Elements with their own `display` would otherwise ignore the attribute. */
+/* Elements with their own `display` would otherwise ignore `hidden`. */
 [hidden] {
-  display: none !important;
+    display: none !important;
 }
 
 body {
-  display: flex;
-  min-height: 100vh;
-  margin: 0;
-  flex-direction: column;
-  background: #d5e3da;
+    display: flex;
+    min-height: 100vh;
+    margin: 0;
+    flex-direction: column;
+    background: #d5e3da;
 }
 
 .brand {
-  font-family: "Bricolage Grotesque", sans-serif;
+    font-family: "Bricolage Grotesque", sans-serif;
 }
 
 button {
-  font: inherit;
+    font: inherit;
 }
 
 :focus-visible {
-  outline: 3px solid #2f725959;
-  outline-offset: 3px;
+    outline: 3px solid #2f725959;
+    outline-offset: 3px;
 }
 
-/* Fills the space under the top bar, with a third of the spare space above the card and two thirds below. */
+/* Fill space under top bar: a third of spare space above card, two thirds below. */
 .page {
-  display: grid;
-  width: min(1600px, 100% - 48px);
-  margin: 0 auto;
-  flex: 1;
-  grid-template-rows: 1fr auto 2fr;
+    display: grid;
+    width: min(1600px, 100% - 48px);
+    margin: 0 auto;
+    flex: 1;
+    grid-template-rows: 1fr auto 2fr;
 }
 
 .tracker {
-  grid-row: 2;
+    grid-row: 2;
 }
 
 .topbar {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 88px;
-  /* Full width, with the logo lined up with the page content below. */
-  padding-inline: max(24px, (100% - 1600px) / 2);
-  border-bottom: 1px solid #20342e14;
-  background: white;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 88px;
+    /* Full width, logo lined up with page content below. */
+    padding-inline: max(24px, (100% - 1600px) / 2);
+    border-bottom: 1px solid #20342e14;
+    background: white;
 }
 
 .brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: inherit;
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: -0.5px;
-  text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: inherit;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    text-decoration: none;
 }
 
 .brand img {
-  height: 52px;
+    height: 52px;
 }
 
 .tracker {
-  display: grid;
-  grid-template-columns: minmax(300px, 36%) minmax(0, 1fr);
-  margin: 32px 0;
-  overflow: hidden;
-  border-radius: 18px;
-  background: white;
-  box-shadow: 0 20px 60px #253d3214;
+    display: grid;
+    grid-template-columns: minmax(300px, 36%) minmax(0, 1fr);
+    margin: 32px 0;
+    overflow: hidden;
+    border-radius: 18px;
+    background: white;
+    box-shadow: 0 20px 60px #253d3214;
 }
 
 /* Camera preview */
 
 .preview-panel {
-  display: grid;
-  order: 1;
+    display: grid;
+    order: 1;
 }
 
 .camera-indicator {
-  --dot: #9aa8a0;
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px 5px 8px;
-  border-radius: 999px;
-  color: var(--ink);
-  background: #ffffffd9;
-  font-size: 11px;
-  font-weight: 700;
+    --dot: #9aa8a0;
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px 5px 8px;
+    border-radius: 999px;
+    color: var(--ink);
+    background: #ffffffd9;
+    font-size: 11px;
+    font-weight: 700;
 
-  &::before {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--dot);
-    content: "";
-  }
-
-  &::after {
-    content: "Off";
-  }
-
-  &[data-state="pending"] {
-    --dot: #d7a64e;
+    &::before {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--dot);
+        content: "";
+    }
 
     &::after {
-      content: "Starting";
+        content: "Off";
     }
-  }
 
-  &[data-state="active"] {
-    --dot: #42a578;
+    &[data-state="pending"] {
+        --dot: #d7a64e;
 
-    &::after {
-      content: "Live";
+        &::after {
+            content: "Starting";
+        }
     }
-  }
 
-  &[data-state="error"] {
-    --dot: var(--red);
+    &[data-state="active"] {
+        --dot: #42a578;
 
-    &::after {
-      content: "Error";
+        &::after {
+            content: "Live";
+        }
     }
-  }
+
+    &[data-state="error"] {
+        --dot: var(--red);
+
+        &::after {
+            content: "Error";
+        }
+    }
 }
 
-/* Fixed shape, so a portrait or landscape camera never changes the page layout. */
+/* Fixed shape, so portrait or landscape camera never changes page layout. */
 .video-frame {
-  position: relative;
-  display: grid;
-  /* At least 16:9, and stretched to fill a card that the steps make taller. */
-  place-self: stretch;
-  min-width: 0;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  place-items: center;
-  background: #f1f5f2;
+    position: relative;
+    display: grid;
+    /* At least 16:9 & stretched to fill card steps make taller. */
+    place-self: stretch;
+    min-width: 0;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    place-items: center;
+    background: #f1f5f2;
 }
 
-/* Dark bars beside a video that doesn't fill the frame, once the camera is on. */
+/* Dark bars beside video that doesn't fill frame (once camera is on). */
 .video-frame:has(.preview-placeholder[hidden]) {
-  background: #1b1c1e;
+    background: #1b1c1e;
 }
 
 video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
 }
 
-/* This device's camera is mirrored, so moving left moves left on screen; the overlay matches so the dots line up. */
+/* This device's camera is mirrored (moving left moves left on screen); overlay matches so dots line up. */
 video.mirrored,
 video.mirrored ~ .tracking-overlay {
-  transform: scaleX(-1);
+    transform: scaleX(-1);
 }
 
 .tracking-overlay {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
 
-  polyline {
-    fill: none;
-    stroke: #a0c83c;
-    stroke-linejoin: round;
-    stroke-width: 0.6;
-  }
+    polyline {
+        fill: none;
+        stroke: #a0c83c;
+        stroke-linejoin: round;
+        stroke-width: 0.6;
+    }
 
-  circle {
-    stroke: white;
-    stroke-width: 0.3;
-  }
+    circle {
+        stroke: white;
+        stroke-width: 0.3;
+    }
 
-  .ear {
-    fill: #ffc850;
-  }
+    .ear {
+        fill: #ffc850;
+    }
 
-  .shoulder {
-    fill: #78dc5a;
-  }
+    .shoulder {
+        fill: #78dc5a;
+    }
 
-  .hip {
-    fill: #ffa078;
-  }
+    .hip {
+        fill: #ffa078;
+    }
 }
 
-/* The app's main output, so it's large enough to read from across the desk. */
+/* App's main output, so large enough to read from across desk. */
 .weak-link-warning {
-  position: absolute;
-  top: 14px;
-  left: 14px;
-  margin: 0;
-  padding: 5px 10px;
-  border-radius: 999px;
-  color: var(--ink);
-  background: #e3b35c;
-  font-size: 11px;
-  font-weight: 700;
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    margin: 0;
+    padding: 5px 10px;
+    border-radius: 999px;
+    color: var(--ink);
+    background: var(--amber);
+    font-size: 11px;
+    font-weight: 700;
 }
 
 .posture-status {
-  position: absolute;
-  bottom: 18px;
-  left: 50%;
-  margin: 0;
-  padding: 10px 20px;
-  border-radius: 8px;
-  color: white;
-  box-shadow: 0 8px 24px #0000004d;
-  font-size: 20px;
-  font-weight: 600;
-  white-space: nowrap;
-  translate: -50% 0;
+    position: absolute;
+    bottom: 18px;
+    left: 50%;
+    margin: 0;
+    padding: 10px 20px;
+    border-radius: 8px;
+    color: white;
+    box-shadow: 0 8px 24px #0000004d;
+    font-size: 20px;
+    font-weight: 600;
+    white-space: nowrap;
+    translate: -50% 0;
 
-  &[data-status="within"],
-  &[data-status="upright"] {
-    background: var(--green);
-  }
+    &[data-status="within"],
+    &[data-status="upright"] {
+        background: var(--green);
+    }
 
-  &[data-status="forward"],
-  &[data-status="leaning"] {
-    background: var(--red);
-  }
+    &[data-status="forward"],
+    &[data-status="leaning"] {
+        background: var(--red);
+    }
 
-  &[data-status="lost"],
-  &[data-status="hunched"] {
-    color: var(--ink);
-    background: #e3b35c;
-  }
+    &[data-status="lost"],
+    &[data-status="hunched"] {
+        color: var(--ink);
+        background: var(--amber);
+    }
 }
 
 .preview-placeholder {
-  position: absolute;
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  color: var(--muted);
-  font-size: 13px;
+    position: absolute;
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    color: var(--muted);
+    font-size: 13px;
 }
 
 .phone-link {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  margin: 18px 0 0;
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    margin: 18px 0 0;
 }
 
 .phone-qr {
-  width: 132px;
-  padding: 6px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: white;
+    width: 132px;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: white;
 
-  svg {
-    display: block;
-  }
+    svg {
+        display: block;
+    }
 }
 
 .camera-icon {
-  width: 54px;
-  padding: 13px;
-  border: 1px solid var(--line);
-  border-radius: 17px;
-  background: white;
-  fill: none;
-  stroke: var(--green);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.8;
+    width: 54px;
+    padding: 13px;
+    border: 1px solid var(--line);
+    border-radius: 17px;
+    background: white;
+    fill: none;
+    stroke: var(--green);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
 }
 
 /* Controls */
 
 .controls-panel {
-  align-self: start;
-  padding: 38px 34px;
+    align-self: start;
+    padding: 38px 34px;
 }
 
-/* Numbered markers joined by a line, like a spine; a finished step's marker becomes a tick. */
+/* Numbered markers joined by line (like spine); finished step's marker becomes tick. */
 .steps {
-  --marker: 28px;
-  --gap: 28px;
-  display: grid;
-  gap: var(--gap);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: step;
-
-  li {
-    position: relative;
-    padding-left: calc(var(--marker) + 16px);
-
-    &::before {
-      position: absolute;
-      top: -4px;
-      left: 0;
-      z-index: 1;
-      display: grid;
-      width: var(--marker);
-      height: var(--marker);
-      place-items: center;
-      border: 1.5px solid var(--green);
-      border-radius: 50%;
-      color: var(--green);
-      background: white;
-      content: counter(step);
-      counter-increment: step;
-      font-size: 13px;
-      font-weight: 700;
-    }
-
-    &:not(:last-child)::after {
-      position: absolute;
-      top: calc(var(--marker) - 4px);
-      bottom: calc(-1 * var(--gap) - 4px);
-      left: calc(var(--marker) / 2 - 1px);
-      width: 2px;
-      background: var(--line);
-      content: "";
-    }
-
-    &[data-done]::before {
-      color: white;
-      background: var(--green);
-      content: "✓";
-    }
-
-    &[data-done]:not(:last-child)::after {
-      background: var(--green);
-    }
-  }
-
-  h3 {
+    --marker: 28px;
+    --gap: 28px;
+    display: grid;
+    gap: var(--gap);
     margin: 0;
-    font-size: 15px;
-    font-weight: 600;
-  }
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
 
-  p {
-    margin: 4px 0 12px;
-    color: var(--muted);
-    font-size: 13px;
-    line-height: 1.6;
-  }
+    li {
+        position: relative;
+        padding-left: calc(var(--marker) + 16px);
+
+        &::before {
+            position: absolute;
+            top: -4px;
+            left: 0;
+            z-index: 1;
+            display: grid;
+            width: var(--marker);
+            height: var(--marker);
+            place-items: center;
+            border: 1.5px solid var(--green);
+            border-radius: 50%;
+            color: var(--green);
+            background: white;
+            content: counter(step);
+            counter-increment: step;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        &:not(:last-child)::after {
+            position: absolute;
+            top: calc(var(--marker) - 4px);
+            bottom: calc(-1 * var(--gap) - 4px);
+            left: calc(var(--marker) / 2 - 1px);
+            width: 2px;
+            background: var(--line);
+            content: "";
+        }
+
+        &[data-done]::before {
+            color: white;
+            background: var(--green);
+            content: "✓";
+        }
+
+        &[data-done]:not(:last-child)::after {
+            background: var(--green);
+        }
+    }
+
+    h3 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    p {
+        margin: 4px 0 12px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.6;
+    }
 }
 
 .button {
-  width: 100%;
-  min-height: 44px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  color: var(--ink);
-  background: white;
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 600;
-  transition: background 150ms;
-
-  &:hover:enabled {
-    background: #f5f8f4;
-  }
-
-  &:active:enabled {
-    transform: translateY(1px);
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.52;
-  }
-
-  &.primary {
-    border-color: transparent;
-    color: white;
-    background: var(--green);
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--ink);
+    background: white;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: background 150ms;
 
     &:hover:enabled {
-      background: var(--green-dark);
+        background: #f5f8f4;
     }
-  }
+
+    &:active:enabled {
+        transform: translateY(1px);
+    }
+
+    &:disabled {
+        cursor: not-allowed;
+        opacity: 0.52;
+    }
+
+    &.primary {
+        border-color: transparent;
+        color: white;
+        background: var(--green);
+
+        &:hover:enabled {
+            background: var(--green-dark);
+        }
+    }
 }
 
-/* Lined up with the step text, clear of the markers. */
+/* Lined up with step text, clear of markers. */
 .recording {
-  margin: 12px 0 0 44px;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: #fafcf9;
+    margin: 12px 0 0 44px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fafcf9;
 
-  p {
-    margin: 8px 0 0;
-    color: var(--green-dark);
-    font-size: 11px;
-    font-weight: 600;
-  }
+    p {
+        margin: 8px 0 0;
+        color: var(--green-dark);
+        font-size: 11px;
+        font-weight: 600;
+    }
 }
 
 .recording-bar {
-  height: 8px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: #e2eae4;
+    height: 8px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #e2eae4;
 
-  span {
-    display: block;
-    height: 100%;
-    background: linear-gradient(90deg, var(--green), #4a9b73);
-    transition: width 120ms linear;
-  }
+    span {
+        display: block;
+        height: 100%;
+        background: linear-gradient(90deg, var(--green), #4a9b73);
+        transition: width 120ms linear;
+    }
 }
 
 @media (max-width: 760px) {
-  .page {
-    width: calc(100% - 30px);
-  }
+    .page {
+        width: calc(100% - 30px);
+    }
 
-  .topbar {
-    padding-inline: 15px;
-  }
+    .topbar {
+        padding-inline: 15px;
+    }
 
-  .tracker {
-    grid-template-columns: 1fr;
-    margin: 18px 0;
-  }
+    .tracker {
+        grid-template-columns: 1fr;
+        margin: 18px 0;
+    }
 
-  .preview-panel {
-    order: 0;
-  }
+    .preview-panel {
+        order: 0;
+    }
 
-  .posture-status {
-    bottom: 12px;
-    font-size: 17px;
-  }
+    .posture-status {
+        bottom: 12px;
+        font-size: 17px;
+    }
 
-  .controls-panel {
-    padding: 30px 28px 34px;
-  }
+    .controls-panel {
+        padding: 30px 28px 34px;
+    }
 }
