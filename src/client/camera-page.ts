@@ -36,7 +36,16 @@ async function main(): Promise<void> {
 
   try {
     let stream = await previewCamera();
-    sendStream(pairingId, video, (state) => showStatus(STATUS_TEXT[state]), showError);
+    let disconnected = false;
+    sendStream(
+      pairingId,
+      video,
+      (state) => {
+        disconnected = state === "disconnected";
+        showStatus(STATUS_TEXT[state]);
+      },
+      showError,
+    );
 
     switchBtn.hidden = false;
     switchBtn.addEventListener("click", async () => {
@@ -52,8 +61,18 @@ async function main(): Promise<void> {
       switchBtn.disabled = false;
     });
 
-    // Phones turn the screen off after a while, which stops the camera.
-    await navigator.wakeLock?.request("screen").catch(() => {});
+    // Phones turn the screen off after a while, which stops the camera. The lock ends whenever the page is hidden.
+    const keepScreenOn = () => navigator.wakeLock?.request("screen").catch(() => {});
+
+    // Turning the screen off can stop the camera and drop the connection, so start afresh when it comes back on.
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState !== "visible") return;
+      const cameraStopped = stream.getVideoTracks().every((track) => track.readyState === "ended");
+      if (disconnected || cameraStopped) location.reload();
+      else void keepScreenOn();
+    });
+
+    await keepScreenOn();
   } catch (error) {
     showError(error);
   }
