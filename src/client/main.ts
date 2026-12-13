@@ -12,7 +12,7 @@ import { cameraPageUrl, receiveStream } from "./pairing";
 import type { Baseline, CalibrationKind, PostureStatus, Sample, Threshold } from "./posture";
 import { classifyPosture, computeBaseline, computeThreshold } from "./posture";
 import * as storage from "./storage";
-import { startTracking, stopTracking } from "./tracker";
+import { loadLandmarker, startTracking, stopTracking } from "./tracker";
 import * as ui from "./ui";
 import "./styles.css";
 
@@ -170,6 +170,8 @@ function onThresholdRecorded(samples: Sample[]): void {
 }
 
 function main(): void {
+  // Load the model while the user starts the camera; a failure here shows when they do.
+  loadLandmarker().catch(() => {});
   // Browsers only allow sound after a user action, and the camera may start from the phone instead of a click.
   // In the capture phase, so audio is on before the clicked button's own handler plays its sound.
   document.addEventListener("click", audio.enableAudio, { capture: true });

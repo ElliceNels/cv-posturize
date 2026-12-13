@@ -27,15 +27,18 @@ const SMOOTHING_SPEED_COEFFICIENT = 2;
 /** Filters that steady each landmark's position over time, keyed by landmark index. */
 const smoothers = new Map<number, { x: OneEuroFilter; y: OneEuroFilter }>();
 
-let landmarker: PoseLandmarker | undefined;
+let landmarker: Promise<PoseLandmarker> | undefined;
 
-function loadLandmarker(): Promise<PoseLandmarker> {
-  return PoseLandmarker.createFromOptions(
+/** Start loading the pose model, if not already loading, so it's ready by the time the camera is. */
+export function loadLandmarker(): Promise<PoseLandmarker> {
+  landmarker ??= PoseLandmarker.createFromOptions(
     { wasmLoaderPath, wasmBinaryPath },
     { baseOptions: { modelAssetPath: MODEL_URL, delegate: "GPU" }, runningMode: "VIDEO" },
   ).catch(() => {
+    landmarker = undefined; // Let the next attempt retry.
     throw new Error("Could not load the pose model. Check your internet connection and try again.");
   });
+  return landmarker;
 }
 
 /**
@@ -52,7 +55,7 @@ export async function startTracking(
   stopTracking(video);
   // Attached before the model loads, so `stopTracking` releases the camera if loading fails.
   video.srcObject = stream;
-  const pose = (landmarker ??= await loadLandmarker());
+  const pose = await loadLandmarker();
   await video.play().catch((error: unknown) => {
     // Stopped, or replaced by another stream, while starting: not a failure.
     if (video.srcObject === stream) throw error;
