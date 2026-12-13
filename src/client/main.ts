@@ -43,7 +43,8 @@ function onSample(sample: Sample | null): void {
     const comparedWith = recording?.kind === "baseline" ? null : baseline;
     const status = statusHold.update(classifyPosture(sample, comparedWith, threshold, statusHold.shown));
     ui.showStatus(status);
-    reminder.update(status);
+    // Ding only once calibration's done (baseline & threshold).
+    reminder.update(threshold ? status : null);
 
     serverCopy.sendLiveSample(sample);
     if (sample && recording && Date.now() >= recording.startsAt) recording.samples.push(sample);
