@@ -1,3 +1,4 @@
+import { X509Certificate } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { networkInterfaces } from "node:os";
 
@@ -25,27 +26,38 @@ export function lanAddress(): string | undefined {
 export const lanHostname = (ip: string): string => `${ip.replaceAll(".", "-")}.local-ip.sh`;
 
 const download = async (file: string): Promise<string> => {
-  const response = await fetch(CERT_URL + file);
+  // The server waits for this before starting, so give up soon on a slow network and use the saved copy.
+  const response = await fetch(CERT_URL + file, { signal: AbortSignal.timeout(3_000) });
   if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`);
   return response.text();
 };
 
+/** local-ip.sh renews its certificate every few months, so fetch the new one a week before the saved one expires. */
+const RENEW_BEFORE_MS = 7 * 24 * 60 * 60 * 1000;
+
+function savedCertificate(): Certificate | null {
+  try {
+    return JSON.parse(readFileSync(CERT_FILE, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
 /**
- * local-ip.sh's certificate, downloaded fresh as it's renewed every few months, or the last copy when offline.
+ * local-ip.sh's certificate: the saved copy, or a fresh download when there's none or it's about to expire.
  *
- * @returns `null` when it's neither downloadable nor saved.
+ * @returns `null` when it's neither saved nor downloadable.
  */
 export async function lanCertificate(): Promise<Certificate | null> {
+  const saved = savedCertificate();
+  if (saved && Date.parse(new X509Certificate(saved.cert).validTo) - Date.now() > RENEW_BEFORE_MS) return saved;
+
   try {
     const [cert, key] = await Promise.all([download("server.pem"), download("server.key")]);
     mkdirSync(new URL(".", CERT_FILE), { recursive: true });
     writeFileSync(CERT_FILE, JSON.stringify({ key, cert }));
     return { key, cert };
   } catch {
-    try {
-      return JSON.parse(readFileSync(CERT_FILE, "utf8"));
-    } catch {
-      return null;
-    }
+    return saved;
   }
 }
