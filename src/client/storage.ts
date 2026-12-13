@@ -12,9 +12,12 @@ function saveServerCopy(kind: CalibrationKind, value: Baseline | Threshold): voi
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(value),
-  }).catch(() => {
-    window.alert(`The ${kind} is set, but the server couldn't save its copy.`);
-  });
+  })
+    .then((response) => response.ok)
+    .catch(() => false)
+    .then((saved) => {
+      if (!saved) window.alert(`The ${kind} is set, but the server couldn't save its copy.`);
+    });
 }
 
 const trackingSocket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/tracking`);
