@@ -108,7 +108,11 @@ function acceptSockets(server: Server, routes: Map<string, WebSocketServer>): vo
   server.on("upgrade", (request, socket, head) => {
     const sockets = routes.get(new URL(request.url ?? "", "http://localhost").pathname);
     if (!sockets) return socket.destroy();
-    sockets.handleUpgrade(request, socket, head, (ws) => sockets.emit("connection", ws, request));
+    sockets.handleUpgrade(request, socket, head, (ws) => {
+      // Such as a message over `maxPayload`. ws closes the socket itself; unhandled, the error would crash the server.
+      ws.on("error", (error) => console.warn(`WebSocket error: ${error.message}`));
+      sockets.emit("connection", ws, request);
+    });
   });
 }
 
