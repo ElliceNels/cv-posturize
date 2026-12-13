@@ -43,7 +43,8 @@ at the tunnel.
 
 ## How it works
 
-Tracking runs in the laptop's browser ([architecture diagram](docs/architecture/architecture.pdf)):
+Tracking runs in the laptop's browser ([architecture](docs/architecture/architecture.pdf),
+[program flow](docs/architecture/program-flow.pdf)):
 
 1. [`tracker.ts`](./src/client/tracker.ts) runs MediaPipe's pose landmarker on each frame and smooths the ear, shoulder,
    and hip facing the camera.

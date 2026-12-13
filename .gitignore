@@ -5,6 +5,6 @@ dist/
 # Runtime posture dumps (see data/README.md)
 data/*.json
 
-# Local environment, and the phone page's self-signed certificate
+# Local environment, and the saved local-ip.sh certificate
 .env
 .cert/
